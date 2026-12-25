@@ -1,0 +1,9 @@
+{
+ "command": "python3 -m unittest tests.test_gate.TestRecordPerStory tests.test_gate.TestDashboard tests.test_gate.TestStoryFolderFiles tests.test_gate.TestReviewLessons tests.test_gate.TestMarketplacePackaging tests.test_packaging",
+ "exit_code": 0,
+ "seconds": 129.2,
+ "head": "c5944faa4bf7c18b8a804eb6ba1975662ada8581",
+ "fingerprint": "6847553addb8b669",
+ "at": "2026-12-25T23:41:36Z",
+ "output_tail": "..........................................................s.....\n----------------------------------------------------------------------\nRan 64 tests in 128.835s\n\nOK (skipped=1)\n"
+}

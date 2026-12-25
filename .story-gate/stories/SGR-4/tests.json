@@ -1,0 +1,113 @@
+{
+ "story": "SGR-4",
+ "acceptance_criteria": [
+  {
+   "id": "AC-1",
+   "text": "After `learn`, `label` and `score` for story SAT-1, `stories/SAT-1/learnings.jsonl` holds one new row and `stories/SAT-1/calibration.jsonl` holds two. The two shared files have the same bytes as before.",
+   "positive": [
+    "learn writes one row to the story's learnings.jsonl; label and score write two rows to its calibration.jsonl"
+   ],
+   "negative": [
+    "The shared files have the same bytes before and after"
+   ],
+   "edge": [
+    "The shared files already hold older rows"
+   ],
+   "regression": [
+    "The rows are written exactly as before: a line separator in a note loses no row"
+   ],
+   "not_applicable": {},
+   "test_refs": [
+    "test_new_rows_go_to_the_story_and_the_shared_files_stay_as_they_are"
+   ]
+  },
+  {
+   "id": "AC-2",
+   "text": "A learnings row of SAT-1 is found in the shared file and in the story's own file alike. With it, the DONE check for learnings passes, the DONE fingerprint and the writing report change, the judge's input holds the row, and `learnings <word>` prints it. With only a row of SAT-2, the DONE check fails and the fingerprint stays the same.",
+   "positive": [
+    "A row in the shared file and a row in the story's file are each seen by all five readers"
+   ],
+   "negative": [
+    "A row of another story, in either place, changes neither the DONE check nor the fingerprint"
+   ],
+   "edge": [
+    "No row in either place: the DONE check says so"
+   ],
+   "regression": [
+    "A story with rows only in the shared file is still found",
+    "A row of another story that names this one still reaches the judge"
+   ],
+   "not_applicable": {},
+   "test_refs": [
+    "test_every_reader_reads_both_places"
+   ]
+  },
+  {
+   "id": "AC-3",
+   "text": "Three stories branch from the same main, and each runs `learn` and `label`. All three `git merge` commands then end with exit code 0, and `record_rows` returns the old row and the three new rows, the old one first.",
+   "positive": [
+    "Three branches with learn and label merge one after the other"
+   ],
+   "negative": [
+    "No merge ends with a conflict"
+   ],
+   "edge": [
+    "They merge in another order than they were made"
+   ],
+   "regression": [
+    "The old rows in the shared files are still read, first"
+   ],
+   "not_applicable": {},
+   "test_refs": [
+    "test_two_stories_merge_one_after_the_other"
+   ]
+  },
+  {
+   "id": "AC-4",
+   "text": "Each wrong label and each error counts once in the dashboard's `false_alarms` and `defects`, whether its row stands in the shared files, in a story folder or in both. The stories that the dashboard lists, and what it shows for each, stay the same.",
+   "positive": [
+    "A wrong label and an error in the story's own files raise the two numbers",
+    "Rows in folders whose name is no story id raise the two numbers too"
+   ],
+   "negative": [
+    "A learning with an id that the shared file holds too is not counted twice",
+    "A folder with rows alone adds no story to the list",
+    "A new row, on main or on a branch, changes nothing in what a story shows"
+   ],
+   "edge": [
+    "One story with own files beside one without",
+    "A repository without the two shared files: nothing is reported as skipped"
+   ],
+   "regression": [
+    "The numbers from the shared files stay",
+    "Rows in the shared files of branches that aren't merged still count"
+   ],
+   "not_applicable": {},
+   "test_refs": [
+    "test_rows_count_from_every_folder_and_make_no_story"
+   ]
+  },
+  {
+   "id": "AC-5",
+   "text": "`is_record` is true for `stories/SAT-1/learnings.jsonl` and `stories/SAT-1/calibration.jsonl`, and false for the same names in `stories/SAT-1/sub/`.",
+   "positive": [
+    "stories/SAT-1/learnings.jsonl and calibration.jsonl are records"
+   ],
+   "negative": [
+    "The same names one folder deeper are not"
+   ],
+   "edge": [
+    "Both names"
+   ],
+   "regression": [
+    "The list of files that a full run writes still holds only records"
+   ],
+   "not_applicable": {},
+   "test_refs": [
+    "test_the_storys_own_rows_are_records_not_work",
+    "test_every_file_the_gate_writes_is_a_record"
+   ]
+  }
+ ],
+ "proposed_missing_acs": []
+}

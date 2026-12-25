@@ -166,7 +166,7 @@ import sg_judges as J  # noqa: E402
 import sg_trust as T  # noqa: E402
 import sg_stories as SS  # noqa: E402
 
-VERSION = "0.11.0"
+VERSION = "0.11.1"
 RUNTIME = T.is_runtime(HERE)  # True when running the trusted copy installed with `gate.py install --user`
 
 
@@ -200,7 +200,8 @@ RECORD_PATHS = (".story-gate/features.json", ".story-gate/learnings.jsonl", ".st
 STORY_RECORDS = ("story.md", "context.md", "tests.json", "handoff.md", "validation.md", "trace.md", "drift.md",
                  "scenarios.json", "scenario_results.json", "test_results.json", "budgets.json", "budget_results.json",
                  "guardrail_results.json", "checkpoints.jsonl", "decisions.jsonl", "coder.json", "pitfalls.json",
-                 "evidence.json", "ready.json", "done.json", "ready.self.json", "done.self.json")
+                 "evidence.json", "ready.json", "done.json", "ready.self.json", "done.self.json",
+                 "learnings.jsonl", "calibration.jsonl")
 STORY_RECORD_RE = re.compile(r"\.story-gate/stories/[^/]+/(?:%s)" % "|".join(re.escape(n) for n in STORY_RECORDS))
 EVIDENCE_NAME = re.compile(r"\.story-gate/stories/[^/]+/evidence/[0-9a-f]{16}\.(?:png|jpg)")  # sg_report's names only
 
@@ -601,6 +602,19 @@ def jsonl(p):
     return out
 
 
+def record_rows(shared):
+    """Every row of one record: the shared file from before v0.11.1 first, then each story's own file, by story id."""
+    return jsonl(shared) + [r for p in sorted(STORIES.glob("*/" + shared.name)) for r in jsonl(p)]
+
+
+def add_record(shared, sid, line):
+    """Appends one row to the story's own copy of a record, so two stories never write to the same file."""
+    path = sdir(sid) / shared.name
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("a", encoding="utf-8") as f:
+        f.write(line + "\n")
+
+
 def load_json(p):
     try:
         r = json.loads(rd(p) or "{}")
@@ -678,7 +692,7 @@ def inputs_hash(sd, phase, c=None):
     except ConfigError:
         blob += "<config unreadable>"
     if phase == "done":
-        blob += "".join(json.dumps(r) for r in jsonl(LEARNINGS) if r.get("story") == sd.name) + work_fingerprint()
+        blob += "".join(json.dumps(r) for r in record_rows(LEARNINGS) if r.get("story") == sd.name) + work_fingerprint()
         blob += "".join(k + v for k, v in linked_spec_pairs(sd))  # the linked spec changed: DONE is out of date
     return hashlib.sha256(blob.encode("utf-8", "ignore")).hexdigest()[:16]
 
@@ -1685,7 +1699,7 @@ def struct_done(sd, sid, diff_files, c, diff_text="", results=None, truncated=Fa
     hs = sections(h)
     miss = [s for s in HANDOFF_SECTIONS if not hs.get(s, "").strip() or "TODO" in hs.get(s, "")]
     out["handoff_written"] = (bool(h) and not miss, "handoff.md missing or sections empty/TODO: " + ", ".join(miss or ["(file)"]))
-    has_learn = any(r.get("story") == sid for r in jsonl(LEARNINGS))
+    has_learn = any(r.get("story") == sid for r in record_rows(LEARNINGS))
     out["learnings_recorded"] = (has_learn, "no learnings entry for this story (use 'learn --type none' if truly nothing)")
     cov = spec_coverage(sd, front_matter(rd(sd / "story.md")), c)  # again at DONE: the spec may have changed since READY
     if cov is not None:
@@ -2687,7 +2701,7 @@ def writing_report(sd, sid, phase, c, files=()):
             advice.append("story.md has no '## Plain summary' yet: add 3 to 6 short sentences a non-coder can read")
         rep_ = W.report({"story.md plain summary": summ}, target)
     else:
-        learn = "\n".join(str(r.get("summary", "")) + ". " + str(r.get("rule", "")) for r in jsonl(LEARNINGS) if r.get("story") == sid)
+        learn = "\n".join(str(r.get("summary", "")) + ". " + str(r.get("rule", "")) for r in record_rows(LEARNINGS) if r.get("story") == sid)
         handoff = rd(sd / "handoff.md")
         rep_ = W.report({"validation.md": rd(sd / "validation.md"), "handoff.md": handoff, "learnings": learn}, target)
         code = [f for f in files if not exempt(f, c) and not f.lower().endswith(NOT_CODE)]
@@ -2729,7 +2743,7 @@ def cmd_score(sid, phase, base=None, ci_trust=None, results=None, quiet=False):
         structural = struct_done(sd, sid, files, c, diff, results, truncated=len(diff) > budget, in_ci=ci_trust is not None)
         wr = writing_report(sd, sid, "done", c, files)
         skip = set()
-        learn = [l for l in rd(LEARNINGS).splitlines() if '"%s"' % sid in l]
+        learn = [l for l in (json.dumps(r, ensure_ascii=False) for r in record_rows(LEARNINGS)) if '"%s"' % sid in l]
         state = {"story": rd(sd / "story.md")[:mx // 6], "context": rd(sd / "context.md")[:mx // 6],
                  "test_plan": rd(sd / "tests.json")[:mx // 8], "handoff": rd(sd / "handoff.md")[:mx // 8],
                  "learnings": "\n".join(learn)[:mx // 16], "changed_files": files[:300],
@@ -2949,15 +2963,13 @@ def calib_log(sid, phase, v, judged):
     row = {"at": v["at"], "story": sid, "phase": phase, "overall": v["overall"], "judge": v["judge"], "provider": judged.get("provider"),
            "model": judged.get("model"), "questions": qset, "gate_version": VERSION, "inputs_hash": v["inputs_hash"],
            "scores": judged.get("scores"), "drift": v["drift"]}
-    with CALIB.open("a", encoding="utf-8") as f:
-        f.write(json.dumps(row) + "\n")
+    add_record(CALIB, sid, json.dumps(row))
 
 
 def cmd_label(sid, phase, label, note):
     if label not in ("correct", "wrong"):
         sys.exit("label <ID> ready|done correct|wrong [--note TEXT]")
-    with CALIB.open("a", encoding="utf-8") as f:
-        f.write(json.dumps({"at": now(), "story": sid, "phase": phase, "label": label, "note": note}) + "\n")
+    add_record(CALIB, sid, json.dumps({"at": now(), "story": sid, "phase": phase, "label": label, "note": note}))
     print("story-gate: labelled %s %s as %s (used to tune thresholds)" % (sid, phase, label))
 
 
@@ -3116,15 +3128,13 @@ def cmd_learn(sid, kv):
            "root_cause": kv.get("root-cause", ""), "rule": kv.get("rule", ""),
            "tags": [x.strip() for x in kv.get("tags", "").split(",") if x.strip()],
            "client": kv.get("client", ""), "at": now()}
-    LEARNINGS.parent.mkdir(parents=True, exist_ok=True)
-    with LEARNINGS.open("a", encoding="utf-8") as f:
-        f.write(json.dumps(rec, ensure_ascii=False) + "\n")
+    add_record(LEARNINGS, sid, json.dumps(rec, ensure_ascii=False))
     emit("learning", sid, rec)
     print("story-gate: learning %s saved" % rec["id"])
 
 
 def cmd_learnings(words):
-    rows = jsonl(LEARNINGS)  # tolerant: a bad line (e.g. merge-conflict marker) is skipped, never fatal
+    rows = record_rows(LEARNINGS)  # tolerant: a bad line (e.g. merge-conflict marker) is skipped, never fatal
     ws = [w.lower() for w in words]
     hits = []
     for r in rows:
