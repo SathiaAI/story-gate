@@ -30,6 +30,8 @@ def issue_url(repo, web="https://github.com"):
 STALE_DAYS = 3
 STORY_FILES = ("story.md", "context.md", "tests.json", "ready.json", "done.json", "checkpoints.jsonl", "coder.json", "decisions.jsonl",
                "trace.md", "test_results.json", "budget_results.json")
+# The gate's rows: the two shared files from before v0.11.1, and two in each story folder. They don't make a folder a story.
+RECORD_RE = re.compile(r"\.story-gate/(?:stories/[A-Za-z0-9][A-Za-z0-9._-]*/)?(?:calibration|learnings)\.jsonl")
 BUDGET_HISTORY = 50  # measurements kept per budget on the dashboard (the records themselves stay in each story folder)
 STATUSES = [  # order matters: this is the pipeline, left to right
     ("draft", "Draft", "READY not passed yet"),
@@ -97,12 +99,16 @@ class Repo:
                 by.setdefault(parts[2], []).append(parts[3])
         return by
 
+    def ls_records(self, ref):
+        """Every record file on ref: the shared ones, and those of each folder that gate.py can write to."""
+        return [p for p in self.git("ls-tree", "-r", "--name-only", "-z", ref, "--", ".story-gate").split("\0") if RECORD_RE.fullmatch(p)]
+
     def changed_stories(self, base, ref):
         names = self.git("diff", "--name-only", "-z", "%s...%s" % (base, ref), "--", ".story-gate/stories").split("\0")
-        return {n.split("/")[2] for n in names if n.count("/") >= 3}
+        return {n.split("/")[2] for n in names if n.count("/") >= 3 and not RECORD_RE.fullmatch(n)}
 
     def last_dates(self, ref):
-        """{story_id: latest commit time touching it} and {path: latest commit time} on ref."""
+        """{story_id: latest commit time touching it, its rows aside} and {path: latest commit time} on ref."""
         out, files, cur = {}, {}, None
         log = self.git("log", "-n", "3000", "--format=@%ct", "--name-only", ref, "--", ".story-gate/stories")
         for line in log.splitlines():
@@ -111,7 +117,7 @@ class Repo:
                     cur = datetime.fromtimestamp(int(line[1:]), timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
                 except (ValueError, OverflowError, OSError):
                     cur = None
-            elif line.startswith(".story-gate/stories/") and cur:
+            elif line.startswith(".story-gate/stories/") and cur and not RECORD_RE.fullmatch(line):
                 files.setdefault(line, cur)
                 parts = line.split("/")
                 if len(parts) >= 3:
@@ -138,7 +144,8 @@ def as_json(raw):
 
 def jsonl_rows(raw, limit=500):
     rows = []
-    for line in (raw or b"").decode("utf-8", "replace").splitlines()[-limit:]:
+    lines = (raw or b"").decode("utf-8", "replace").split("\n")  # not splitlines(): a row may hold U+2028, U+2029 or U+0085
+    for line in [x for x in lines if x.strip()][-limit:]:
         try:
             v = json.loads(line)
         except ValueError:
@@ -368,7 +375,8 @@ def build(root, default_ref, id_pattern, include_local=False, now=None, gate=Non
             omissions.append("%s: ignored %d folder(s) whose names aren't story ids" % (ref, len(bad)))
         ids = sorted(x for x in ids if idre.fullmatch(x))
         specs = ["%s:.story-gate/stories/%s/%s" % (sha, sid, f) for sid in ids for f in listing.get(sid, [])]
-        specs += ["%s:.story-gate/%s" % (sha, f) for f in ("calibration.jsonl", "learnings.jsonl", "features.json")]
+        records = ["%s:%s" % (sha, p) for p in repo.ls_records(sha)]
+        specs += records + ["%s:.story-gate/features.json" % sha]
         if merged:
             specs.append("%s:.story-gate/budgets.json" % sha)
         spec_names, pc = [], None
@@ -380,14 +388,16 @@ def build(root, default_ref, id_pattern, include_local=False, now=None, gate=Non
                 pc = None
             specs += ["%s:%s" % (sha, f) for f in spec_names]
         blobs = repo.blobs(specs)
-        too_big = [s for s, b in blobs.items() if b is None and s.split(":", 1)[1].split("/")[-1] in STORY_FILES and s in specs]
+        too_big = [s for s, b in blobs.items() if b is None and (s in records or s.split(":", 1)[1].split("/")[-1] in STORY_FILES and s in specs)]
         dates, file_dates = repo.last_dates(sha)
         if merged:
             policy_blob = blobs.get("%s:.story-gate/budgets.json" % sha)
-        for row in jsonl_rows(blobs.get("%s:.story-gate/calibration.jsonl" % sha), 20000):
-            calib[json.dumps(row, sort_keys=True)] = row
-        for row in jsonl_rows(blobs.get("%s:.story-gate/learnings.jsonl" % sha), 20000):
-            learn[clean(row.get("id"), 60) or json.dumps(row, sort_keys=True)] = row
+        for spec in records:
+            for row in jsonl_rows(blobs.get(spec), 20000):
+                if spec.endswith("learnings.jsonl"):
+                    learn[clean(row.get("id"), None) or json.dumps(row, sort_keys=True)] = row  # the whole id: a story id alone can fill 60 characters
+                else:
+                    calib[json.dumps(row, sort_keys=True)] = row
         fj = as_json(blobs.get("%s:.story-gate/features.json" % sha))
         if isinstance(fj, dict):
             for k, v in list(fj.items())[:500]:

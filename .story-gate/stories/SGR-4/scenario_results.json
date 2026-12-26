@@ -1,0 +1,70 @@
+{
+ "story": "SGR-4",
+ "results": {
+  "three stories merge one after the other without a conflict": {
+   "spec": "33abdfe1dfb8abff",
+   "passed": true,
+   "exit_code": 0,
+   "expect_exit": 0,
+   "output_matched": true,
+   "note": "",
+   "seconds": 3.0,
+   "fingerprint": "ee359f5447dbec53",
+   "source": "local",
+   "at": "2026-12-26T10:20:40Z",
+   "output_tail": "three merges, no conflict; rows found: 4 of 4\n"
+  },
+  "rows count from every folder and make no story": {
+   "spec": "f2b52451a83f3ab9",
+   "passed": true,
+   "exit_code": 0,
+   "expect_exit": 0,
+   "output_matched": true,
+   "note": "",
+   "seconds": 5.6,
+   "fingerprint": "ee359f5447dbec53",
+   "source": "local",
+   "at": "2026-12-26T10:20:45Z",
+   "output_tail": ".\n----------------------------------------------------------------------\nRan 1 test in 5.069s\n\nOK\n"
+  },
+  "only the exact names directly in the story folder are records": {
+   "spec": "c04ceb42ff987a4b",
+   "passed": true,
+   "exit_code": 0,
+   "expect_exit": 0,
+   "output_matched": true,
+   "note": "",
+   "seconds": 3.1,
+   "fingerprint": "ee359f5447dbec53",
+   "source": "local",
+   "at": "2026-12-26T10:20:49Z",
+   "output_tail": "..\n----------------------------------------------------------------------\nRan 2 tests in 2.596s\n\nOK\n"
+  },
+  "rows go to the storys own files and the search reads both places": {
+   "spec": "3c73e510566deb37",
+   "passed": true,
+   "exit_code": 0,
+   "expect_exit": 0,
+   "output_matched": true,
+   "note": "",
+   "seconds": 1.1,
+   "fingerprint": "ee359f5447dbec53",
+   "source": "local",
+   "at": "2026-12-26T10:20:50Z",
+   "output_tail": "shared files unchanged: True\nown rows: [1, 1]\nsearch finds old and new: True\n"
+  },
+  "a last row without a line end - line separators - a link": {
+   "spec": "d96d5a305400a7c1",
+   "passed": true,
+   "exit_code": 0,
+   "expect_exit": 0,
+   "output_matched": true,
+   "note": "",
+   "seconds": 0.9,
+   "fingerprint": "ee359f5447dbec53",
+   "source": "local",
+   "at": "2026-12-26T10:20:51Z",
+   "output_tail": "open last line: both rows printed: True\nlink: exit 1 target keep\n"
+  }
+ }
+}

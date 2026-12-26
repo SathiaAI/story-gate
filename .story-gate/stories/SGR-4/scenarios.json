@@ -1,0 +1,85 @@
+{
+ "story": "SGR-4",
+ "scenarios": [
+  {
+   "name": "three stories merge one after the other without a conflict",
+   "acs": [
+    "AC-3"
+   ],
+   "argv": [
+    "python3",
+    "-c",
+    "import json,os,pathlib,shutil,subprocess,sys,tempfile\nd=pathlib.Path(tempfile.mkdtemp());sg=d/\".story-gate\";shutil.copytree(\".story-gate\",sg,ignore=shutil.ignore_patterns(\"stories\",\"*.jsonl\",\".active\",\"__pycache__\"))\nenv=dict(os.environ,STORY_GATE_ROOT=str(d),PYTHONDONTWRITEBYTECODE=\"1\")\ndef sh(*a):\n    r=subprocess.run(a,cwd=d,env=env,capture_output=True,text=True)\n    if r.returncode: sys.exit(r.stdout+r.stderr)\n    return r.stdout\ngit=lambda *a:sh(\"git\",\"-c\",\"user.name=t\",\"-c\",\"user.email=t@t\",*a)\ngate=lambda *a:sh(sys.executable,str(sg/\"gate.py\"),*a)\n(d/\".gitignore\").write_text(\".story-gate/.active\\n.story-gate/outbox.jsonl\\n\")\n(sg/\"learnings.jsonl\").write_text(json.dumps({\"id\":\"L-old\",\"story\":\"SAT-1\",\"type\":\"learning\",\"summary\":\"zebra old\"})+\"\\n\")\ngit(\"init\",\"-q\",\"-b\",\"main\",\".\");git(\"add\",\"-A\");git(\"commit\",\"-qm\",\"start\")\nfor s in(\"SAT-7\",\"SAT-8\",\"SAT-9\"):\n    git(\"checkout\",\"-qb\",s,\"main\");gate(\"start\",s);gate(\"learn\",s,\"--type\",\"learning\",\"--summary\",\"zebra \"+s);gate(\"label\",s,\"ready\",\"correct\");git(\"add\",\"-A\");git(\"commit\",\"-qm\",s)\ngit(\"checkout\",\"-q\",\"main\")\nfor s in(\"SAT-8\",\"SAT-9\",\"SAT-7\"): git(\"merge\",\"--no-ff\",\"-qm\",s,s)\nout=gate(\"learnings\",\"zebra\");print(\"three merges, no conflict; rows found:\",sum(\"zebra \"+x in out for x in(\"old\",\"SAT-7\",\"SAT-8\",\"SAT-9\")),\"of 4\")"
+   ],
+   "expect_exit": 0,
+   "expect_output": "three merges, no conflict; rows found: 4 of 4",
+   "timeout": 120,
+   "local_only": ""
+  },
+  {
+   "name": "rows count from every folder and make no story",
+   "acs": [
+    "AC-4"
+   ],
+   "argv": [
+    "python3",
+    "-m",
+    "unittest",
+    "tests.test_gate.TestDashboard.test_rows_count_from_every_folder_and_make_no_story"
+   ],
+   "expect_exit": 0,
+   "expect_output": "Ran 1 test in [\\s\\S]*OK",
+   "timeout": 180,
+   "local_only": ""
+  },
+  {
+   "name": "only the exact names directly in the story folder are records",
+   "acs": [
+    "AC-5"
+   ],
+   "argv": [
+    "python3",
+    "-m",
+    "unittest",
+    "tests.test_gate.TestRecordPerStory.test_the_storys_own_rows_are_records_not_work",
+    "tests.test_gate.TestStoryFolderFiles.test_every_file_the_gate_writes_is_a_record"
+   ],
+   "expect_exit": 0,
+   "expect_output": "Ran 2 tests in [\\s\\S]*OK",
+   "timeout": 180,
+   "local_only": ""
+  },
+  {
+   "name": "rows go to the storys own files and the search reads both places",
+   "acs": [
+    "AC-1",
+    "AC-2"
+   ],
+   "argv": [
+    "python3",
+    "-c",
+    "import json,os,pathlib,shutil,subprocess,sys,tempfile\nd=pathlib.Path(tempfile.mkdtemp());sg=d/\".story-gate\";shutil.copytree(\".story-gate\",sg,ignore=shutil.ignore_patterns(\"stories\",\"*.jsonl\",\".active\",\"__pycache__\"))\nenv=dict(os.environ,STORY_GATE_ROOT=str(d))\ndef sh(*a):\n    r=subprocess.run(a,cwd=d,env=env,capture_output=True,text=True)\n    if r.returncode: sys.exit(r.stdout+r.stderr)\n    return r.stdout\ngate=lambda *a:sh(sys.executable,str(sg/\"gate.py\"),*a)\nsh(\"git\",\"init\",\"-q\",\"-b\",\"main\",\".\")\nold={\"learnings.jsonl\":{\"id\":\"L-old\",\"story\":\"SAT-1\",\"type\":\"learning\",\"summary\":\"zebra old\"},\"calibration.jsonl\":{\"at\":\"1\",\"story\":\"SAT-1\",\"phase\":\"ready\",\"label\":\"correct\"}}\nfor n,r in old.items():(sg/n).write_text(json.dumps(r)+\"\\n\")\nbefore={n:(sg/n).read_bytes() for n in old}\ngate(\"start\",\"SAT-1\");gate(\"learn\",\"SAT-1\",\"--type\",\"learning\",\"--summary\",\"zebra new\");gate(\"label\",\"SAT-1\",\"ready\",\"wrong\")\nprint(\"shared files unchanged:\",before=={n:(sg/n).read_bytes() for n in old})\nprint(\"own rows:\",[len((sg/\"stories/SAT-1\"/n).read_text().splitlines()) for n in old])\nout=gate(\"learnings\",\"zebra\");print(\"search finds old and new:\",\"zebra old\" in out and \"zebra new\" in out)"
+   ],
+   "expect_exit": 0,
+   "expect_output": "shared files unchanged: True\\s+own rows: \\[1, 1\\]\\s+search finds old and new: True",
+   "timeout": 120,
+   "local_only": ""
+  },
+  {
+   "name": "a last row without a line end - line separators - a link",
+   "acs": [
+    "AC-1",
+    "AC-2"
+   ],
+   "argv": [
+    "python3",
+    "-c",
+    "import json,os,pathlib,shutil,subprocess,sys,tempfile\nd=pathlib.Path(tempfile.mkdtemp());sg=d/\".story-gate\";shutil.copytree(\".story-gate\",sg,ignore=shutil.ignore_patterns(\"stories\",\"*.jsonl\",\".active\",\"__pycache__\"))\nenv=dict(os.environ,STORY_GATE_ROOT=str(d),PYTHONDONTWRITEBYTECODE=\"1\",PYTHONIOENCODING=\"utf-8\")\ngate=lambda *a:subprocess.run([sys.executable,str(sg/\"gate.py\"),*a],cwd=d,env=env,capture_output=True,text=True,encoding=\"utf-8\")\nlearn=lambda s,t:gate(\"learn\",s,\"--type\",\"learning\",\"--summary\",t)\nown=sg/\"stories/SAT-1\";own.mkdir(parents=True);(own/\"learnings.jsonl\").write_text(json.dumps({\"id\":\"L-old\",\"story\":\"SAT-1\",\"type\":\"learning\",\"summary\":\"zebra old\"}))\nlearn(\"SAT-1\",\"zebra a\\u2028b\\u2029c\\x85d\");out=gate(\"learnings\",\"zebra\").stdout\nprint(\"open last line: both rows printed:\",\"zebra old\" in out and \"zebra a\\u2028b\\u2029c\\x85d\" in out)\nt=d/\"target\";t.write_text(\"keep\");(sg/\"stories/SAT-2\").mkdir();os.symlink(t,sg/\"stories/SAT-2/learnings.jsonl\")\nr=learn(\"SAT-2\",\"x\");print(\"link: exit\",r.returncode,\"target\",t.read_text())"
+   ],
+   "expect_exit": 0,
+   "expect_output": "both rows printed: True\\s+link: exit 1 target keep",
+   "timeout": 120,
+   "local_only": ""
+  }
+ ]
+}

@@ -1,10 +1,10 @@
 {
   "files": {
-    "PROTOCOL.md": "0947f5fb26ec72f5619d2cf965b89477ea3d48f307c90b7cc4af81b7c20298c1",
-    "SKILL.md": "304e4d296785c91b801b235e1aa9ac7d05a2f2f2ef84d76b5cc04fc0f5d3bbc7",
-    "gate.py": "71d2bb1b813fd51b569aa1658ca47bfe04f63108bbcca1945e510221ced3c181",
+    "PROTOCOL.md": "7b195f8339443ebb0a2aab656a9f203a6b990c4f153a365048ca390c696aae05",
+    "SKILL.md": "2f019c50539a3988dc78d40f04deb6c60ff25b08cb277eea8ff432a0a6579e2b",
+    "gate.py": "0f664a015b8b0d455c3eafc9a60a6ff3f2f95d350fa234f5c2bf20d7816d796e",
     "sg_areas.py": "735b0d9d17279c93c55f7edfea46a60d2daa3031d6d4ee0b3e47168531f94e2f",
-    "sg_dashboard.py": "2bc2649a0d4805415aaa8ee28ae748f2319b5c5de7099fcad26e83556955483f",
+    "sg_dashboard.py": "8fbc90140e8ee539bc10edbb3a242a7d7a62cfa8e1270a0648703f6bfbec4c36",
     "sg_github.py": "da07cca350f88504b1cbaebdb4699f019c6c20cf291c5a478a53dcade605a96b",
     "sg_guard.py": "a469366d3d51aef8b9a48096a4dda9edffae587e1f4388b877c113a689c0ed4a",
     "sg_isolate.py": "403808dc094c5daf04eb373a54994a96d3781e29696cd584109ca534db5cea9e",
@@ -31,5 +31,5 @@
     "vendor/tabler.min.css": "370a2d4e608ae518351d10528fc7dbe19b354ae5062c51b2a9cb294850d65403",
     "vendor/viaknox-wordmark.svg": "ad84538aceb17894497e72f88a388e5acf53ce3d49a2f5064277efb7c86e04f6"
   },
-  "version": "0.11.0"
+  "version": "0.11.1"
 }

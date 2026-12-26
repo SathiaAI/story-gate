@@ -36,6 +36,7 @@ because the rule is gate-wide and older than the PR.
 - `scenarios.json`, `scenario_results.json`, `test_results.json`, `budgets.json`, `budget_results.json`,
   `guardrail_results.json`, `checkpoints.jsonl`, `decisions.jsonl`, `coder.json`, `pitfalls.json`, `evidence.json`
 - `ready.json`, `done.json`, `ready.self.json`, `done.self.json`
+- `learnings.jsonl`, `calibration.jsonl` (added in v0.11.1: before, all stories shared one file of each)
 - copies pulled with `spec-pull` and the tracker commands, by the exact names those commands write:
   `issue-<N>.md` or `issue-<owner>--<repo>-<N>.md` (`snapshot_name`), `linear-<KEY>.md` or `jira-<KEY>.md` with a key
   like `ENG-4` (`TRACKER_NAME`)

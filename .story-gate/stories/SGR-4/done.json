@@ -1,0 +1,151 @@
+{
+ "overall": "CONCERNS",
+ "drift": "none",
+ "checks": {
+  "ready_gate_passed": {
+   "status": "PASS",
+   "why": "",
+   "kind": "structural"
+  },
+  "handoff_written": {
+   "status": "PASS",
+   "why": "",
+   "kind": "structural"
+  },
+  "learnings_recorded": {
+   "status": "PASS",
+   "why": "",
+   "kind": "structural"
+  },
+  "tests_ran_green": {
+   "status": "PASS",
+   "why": "",
+   "kind": "structural"
+  },
+  "code_changed": {
+   "status": "PASS",
+   "why": "",
+   "kind": "structural"
+  },
+  "traceability": {
+   "status": "PASS",
+   "why": "",
+   "kind": "structural"
+  },
+  "validation_written": {
+   "status": "PASS",
+   "why": "",
+   "kind": "structural"
+  },
+  "scenarios_prove_acs": {
+   "status": "PASS",
+   "why": "",
+   "kind": "structural"
+  },
+  "evidence_complete": {
+   "status": "CONCERNS",
+   "why": "the change is too large for one judge pass; split the story or get a human review of the whole diff",
+   "kind": "structural"
+  },
+  "impl_matches_acs": {
+   "status": "PASS",
+   "score": 0.89,
+   "kind": "jev",
+   "group": "3-tests"
+  },
+  "impl_no_unplanned_scope": {
+   "status": "CONCERNS",
+   "score": 0.45,
+   "kind": "jev",
+   "group": "2-drift"
+  },
+  "drift_trd_after": {
+   "status": "CONCERNS",
+   "score": 0.67,
+   "kind": "jev",
+   "group": "2-drift"
+  },
+  "tests_implemented": {
+   "status": "PASS",
+   "score": 0.85,
+   "kind": "jev",
+   "group": "3-tests"
+  },
+  "no_deferrals": {
+   "status": "PASS",
+   "score": 0.85,
+   "kind": "jev",
+   "group": "3-tests"
+  },
+  "handoff_out": {
+   "status": "PASS",
+   "score": 0.9,
+   "kind": "jev",
+   "group": "4-handoff"
+  },
+  "learnings_specific": {
+   "status": "PASS",
+   "score": 0.92,
+   "kind": "jev",
+   "group": "5-learnings"
+  }
+ },
+ "story": "SGR-4",
+ "phase": "done",
+ "at": "2026-12-26T10:20:54Z",
+ "judge": "jev",
+ "judge_provider": "openrouter",
+ "judge_model": "typesafe/jev-1.13-20260917",
+ "judge_note": null,
+ "jev_error": null,
+ "inputs_hash": "3336ce738de3bf78",
+ "inputs_hash_base": null,
+ "drift_confidence": 0.84,
+ "cost": 0.00101283,
+ "gate_version": "0.11.0",
+ "writing": {
+  "score": 0.903,
+  "target": 0.8,
+  "checked": 154,
+  "passed": 139,
+  "status": "ok",
+  "parts": {
+   "validation.md": {
+    "score": 0.968,
+    "checked": 94,
+    "long_paragraphs": 1,
+    "passive": 11,
+    "examples": [
+     "34 words (max 25): Each story now keeps its learnings and calibration rows in its own folder, so two pull requests no longer collide there. story-gate no longer writes to the old ",
+     "28 words (max 25): A scratch project with one old row in each shared file:  CODE  and  CODE  leave both files untouched, and the search shows the old and the new row."
+    ]
+   },
+   "handoff.md": {
+    "score": 0.92,
+    "checked": 50,
+    "long_paragraphs": 1,
+    "passive": 3,
+    "examples": [
+     "32 words (max 25): CODE : two small functions,  CODE  (reads both places) and  CODE  (writes to the story's own file, always on a new line, never through a link; it reads only the",
+     "27 words (max 25): Main needs this change too, before the next release is cut from it: a small pull request of its own, with conflicts in  CODE ,  CODE  and  CODE .",
+     "22 words (max 20): Don't go back to v0.11.0: the signed-copy check refuses an older release, and that copy doesn't see the new rows."
+    ]
+   },
+   "learnings": {
+    "score": 0.2,
+    "checked": 10,
+    "long_paragraphs": 1,
+    "passive": 3,
+    "examples": [
+     "61 words (max 25): When you join two writers, keep the exact text that each one wrote, and test with a line separator in the text A second reader found four old faults in how rows",
+     "41 words (max 25): Before you give a story a number, look at the story folders on main and in the open pull requests, not only on your own branch The dashboard named missing files",
+     "35 words (max 20): Give each story its own record file and let the reader put the files together; keep reading the old shared file A story number was taken from a release branch, "
+    ]
+   }
+  },
+  "diagram_missing": true,
+  "advice": [
+   "this change touches 20 code files: add a ```mermaid diagram to handoff.md that shows how the parts connect"
+  ]
+ }
+}

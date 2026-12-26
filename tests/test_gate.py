@@ -23,8 +23,8 @@ def run(repo, *args, stdin=None, env=None):
 class Base(unittest.TestCase):
     def setUp(self):
         env = patch.dict(os.environ); env.start(); self.addCleanup(env.stop)
-        for k in ("GITHUB_REPOSITORY", "GITHUB_EVENT_PATH", "GITHUB_ACTIONS"):
-            os.environ.pop(k, None)  # code run in-process must not see the CI runner's own repository or event
+        for k in ("GITHUB_REPOSITORY", "GITHUB_EVENT_PATH", "GITHUB_ACTIONS", "GITHUB_BASE_REF", "GITHUB_HEAD_REF", "SG_BASE_REF", "SG_HEAD_REF"):
+            os.environ.pop(k, None)  # code run in-process must not see the CI runner's own repository, event or pull request
         self.repo = Path(tempfile.mkdtemp())
         shutil.copytree(SRC, self.repo / ".story-gate", ignore=shutil.ignore_patterns("stories", "__pycache__", "*.jsonl", "judge-calibration.json"))
         g = lambda *a: subprocess.run(["git", *a], cwd=self.repo, capture_output=True, check=True)
@@ -473,7 +473,7 @@ class TestRound1Fixes(Base):
         import importlib.util
         spec = importlib.util.spec_from_file_location("g", self.repo / ".story-gate/gate.py"); g = importlib.util.module_from_spec(spec); spec.loader.exec_module(g)
         self.assertIn("## Drift decisions", g.HANDOFF_SECTIONS)
-        self.assertEqual(g.VERSION, "0.11.0")
+        self.assertEqual(g.VERSION, "0.11.1")
         self.assertIn("head.sha", g.CI_YML); self.assertIn("persist-credentials: false", g.CI_YML)
 
 
@@ -3724,6 +3724,48 @@ class TestDashboard(Base):
         for m in self.data["metrics"]:
             self.assertTrue(m["formula"])
 
+    def test_rows_count_from_every_folder_and_make_no_story(self):
+        """Rows in a story folder count like rows in the shared files, a row in both once, whatever the folder's name.
+        They add no story and change nothing a story shows. Without the shared files nothing is reported as skipped."""
+        def build():
+            """The two numbers, what each story shows, and what was skipped."""
+            d = self.D.build(self.repo, "origin/main", "[A-Z][A-Z0-9]+-[0-9]+", now="2026-10-02T00:00:00Z")
+            return ([m["value"] for m in d["metrics"] if m["key"] in ("false_alarms", "defects")],
+                    {s["id"]: s for s in d["stories"]}, d["omissions"])
+        self.g("rm", "-q", ".story-gate/calibration.jsonl", ".story-gate/learnings.jsonl")  # the other branches keep theirs
+        self.g("commit", "-qm", "no shared files"); self.g("push", "-q", "origin", "main")
+        before = build(); self.assertEqual((before[0], before[2]), ([1, 1], []))
+        for branch, ids in (("main", ("SAT-2", "infra", "SAT-99")), ("label", ("SAT-3",))):
+            self.g("checkout", "-q", "-B", branch)
+            for sid in ids:
+                own = self.repo / ".story-gate/stories" / sid; own.mkdir(exist_ok=True)
+                (own / "calibration.jsonl").write_text(json.dumps({"at": "7", "story": sid, "phase": "done", "label": "wrong"}))
+                (own / "learnings.jsonl").write_text("\n".join(json.dumps({"id": i, "story": sid, "type": "error"}) for i in ("L1", sid)))
+            self.g("add", "-A")
+            subprocess.run(["git", "commit", "-qm", "rows"], cwd=self.repo, check=True, capture_output=True,
+                           env=dict(os.environ, GIT_COMMITTER_DATE="2030-01-01T00:00:00Z"))
+            self.g("push", "-q", "origin", branch)
+        self.assertEqual(build(), ([5, 5], before[1], []))
+        for p in ("a\nb/learnings.jsonl", "SAT-1/sub/learnings.jsonl", "SAT-1/learningsXjsonl"):  # the first would mix up git's answers
+            self.assertIsNone(self.D.RECORD_RE.fullmatch(".story-gate/stories/" + p))
+
+    def test_every_row_that_was_written_counts(self):
+        """A new row never spoils a last row without a line end, a line separator in a text never splits a row, and two rows
+        of a story with a long id stay two. The dashboard and gate.py find the same rows."""
+        g = load_gate(self.repo); self.addCleanup(os.environ.pop, "STORY_GATE_ROOT", None)
+        self.g("checkout", "-q", "main"); long = "SAT-" + "1" * 54
+        for sid in ("SAT-2", long):
+            own = self.repo / ".story-gate/stories" / sid; own.mkdir(exist_ok=True)
+            (own / "learnings.jsonl").write_text(json.dumps({"id": "L-%s-1" % sid, "story": sid, "type": "error"}))
+            (own / "calibration.jsonl").write_text(json.dumps({"at": "7", "story": sid, "phase": "done", "label": "wrong"}))
+            for a in (("learn", sid, "--type", "error", "--summary", "a\u2028b\u2029c\x85d", "--root-cause", "r", "--rule", "r"), ("label", sid, "done", "wrong")):
+                r = run(self.repo, *a); self.assertEqual(r.returncode, 0, r.stderr)
+            self.assertEqual([[r["story"] for r in g.jsonl(own / n)] for n in ("learnings.jsonl", "calibration.jsonl")], [[sid] * 2] * 2)
+            self.assertEqual(g.jsonl(own / "learnings.jsonl")[1]["summary"], "a\u2028b\u2029c\x85d")
+        self.g("add", "-A"); self.g("commit", "-qm", "rows"); self.g("push", "-q", "origin", "main")
+        d = self.D.build(self.repo, "origin/main", "[A-Z][A-Z0-9]+-[0-9]+", now="2026-10-02T00:00:00Z")
+        self.assertEqual([m["value"] for m in d["metrics"] if m["key"] in ("false_alarms", "defects")], [5, 5])  # one of each in setUp
+
     def test_merged_done_is_not_reopened_by_a_stale_branch(self):
         self.g("checkout", "-q", "-b", "feat/old-SAT-1", "main~1" if False else "main")
         self.put("SAT-1", title="Merged story", ready="FAIL"); self.g("add", "-A"); self.g("commit", "-qm", "stale"); self.g("push", "-q", "origin", "feat/old-SAT-1")
@@ -3752,6 +3794,20 @@ class TestDashboard(Base):
         self.g("add", "-A"); self.g("commit", "-qm", "evil"); self.g("push", "-q", "origin", "feat/evil")
         d = self.D.build(self.repo, "origin/main", "[A-Z][A-Z0-9]+-[0-9]+")
         self.assertNotIn("..evil", [s["id"] for s in d["stories"]]); self.assertTrue(any("over" in o for o in d["omissions"]))
+
+    def test_a_record_file_that_is_too_big_is_named_as_not_shown(self):
+        """The shared rows and a story's own rows count in that note too."""
+        self.g("checkout", "-q", "main"); sg = self.repo / ".story-gate"
+        (sg / "stories/SAT-2/calibration.jsonl").write_text(json.dumps({"at": "9", "story": "SAT-2", "phase": "done", "label": "wrong"}) + "\n")
+        for size, files in ((0, 0), (self.D.MAX_BLOB, 2)):
+            for p in (sg / "learnings.jsonl", sg / "stories/SAT-2/calibration.jsonl"):
+                p.write_text(p.read_text() + " " * size + "\n")
+            self.g("add", "-A"); self.g("commit", "-qm", "rows %d" % size); self.g("push", "-q", "origin", "main")
+            d = self.D.build(self.repo, "origin/main", "[A-Z][A-Z0-9]+-[0-9]+", now="2026-10-02T00:00:00Z")
+            self.assertEqual([o for o in d["omissions"] if o.startswith("origin/main")],
+                             ["origin/main: %d record file(s) over %d bytes were skipped" % (files, self.D.MAX_BLOB)] if files else [])
+            self.assertEqual([m["value"] for m in d["metrics"] if m["key"] == "false_alarms"], [1 if files else 2])  # the size limit still holds
+            page = self.D.to_html(d); self.assertEqual("were skipped" in page, bool(files))
 
     def test_publish_creates_then_updates_and_never_goes_backwards(self):
         import importlib; G = importlib.import_module("sg_github"); keep_github_fakes_local(self, G)
@@ -12967,3 +13023,166 @@ class TestStoryFolderFiles(Base):
         written = sorted(p.relative_to(self.repo).as_posix() for p in sd.rglob("*") if p.is_file())
         self.assertIn(self.SD + "ready.json", written)
         self.assertEqual([f for f in written if not g.is_record(f)], [])
+
+
+class TestRecordPerStory(Base):
+    """Each story keeps its own learnings and calibration rows (v0.11.1), so two stories that merge one after the other
+    never write to the same file. The shared files from before stay as they are and are still read."""
+    OLD = {"learnings.jsonl": {"id": "L-old", "story": "SAT-1", "type": "learning", "summary": "zebra old"},
+           "calibration.jsonl": {"at": "1", "story": "SAT-1", "phase": "ready", "overall": "PASS"}}
+
+    def git(self, *a):
+        """Runs git in the project; it must succeed."""
+        r = subprocess.run(["git", *a], cwd=self.repo, capture_output=True, text=True)
+        self.assertTrue(r.returncode == 0, r.stdout + r.stderr)
+        return r
+
+    def shared(self, n):
+        """The file all stories shared before v0.11.1."""
+        return self.repo / ".story-gate" / n
+
+    def own(self, n, sid="SAT-1"):
+        """The story's own file."""
+        return self.repo / ".story-gate/stories" / sid / n
+
+    def rows(self, p):
+        """The rows of one file, or none when it isn't there."""
+        return [json.loads(x) for x in p.read_text(encoding="utf-8").split("\n")[:-1]] if p.exists() else []
+
+    def records(self, sid="SAT-1"):
+        """Writes one learning and one label for a story. The note holds a line separator, as pasted text can."""
+        for a in (("learn", sid, "--type", "learning", "--summary", "zebra new"), ("label", sid, "ready", "correct", "--note", "a\u2028b")):
+            r = run(self.repo, *a); self.assertEqual(r.returncode, 0, r.stderr)
+
+    def test_new_rows_go_to_the_story_and_the_shared_files_stay_as_they_are(self):
+        """learn, label and score write in the story's folder and never change the shared files."""
+        for n, row in self.OLD.items():
+            self.shared(n).write_text(json.dumps(row) + "\n")
+        before = {n: self.shared(n).read_bytes() for n in self.OLD}
+        self.cfg(judge={"jev": False, "allow_self_judge_pass": True})
+        run(self.repo, "start", "SAT-1"); self.fill_ready(); self.records(); run(self.repo, "score", "SAT-1", "ready")
+        self.assertEqual({n: self.shared(n).read_bytes() for n in self.OLD}, before)
+        self.assertEqual([r["summary"] for r in self.rows(self.own("learnings.jsonl"))], ["zebra new"])
+        self.assertEqual([("label" in r, r["story"]) for r in self.rows(self.own("calibration.jsonl"))], [(True, "SAT-1"), (False, "SAT-1")])
+
+    def test_every_reader_reads_both_places(self):
+        """The hash, the done check, the search, the writing report and the judge see a row in either place."""
+        g = load_gate(self.repo); self.addCleanup(os.environ.pop, "STORY_GATE_ROOT", None)
+        run(self.repo, "start", "SAT-1"); self.fill_ready()
+        sd, text = g.STORIES / "SAT-1", lambda: json.dumps(g.writing_report(g.STORIES / "SAT-1", "SAT-1", "done", g.cfg()))
+        for where in (self.shared("learnings.jsonl"), self.own("learnings.jsonl")):
+            with self.subTest(where=str(where.relative_to(self.repo))):
+                none, plain = g.inputs_hash(sd, "done"), text()
+                self.assertFalse(g.struct_done(sd, "SAT-1", [], g.cfg())["learnings_recorded"][0])
+                where.write_text(json.dumps(dict(self.OLD["learnings.jsonl"], story="SAT-2")) + "\n")
+                self.assertEqual(g.inputs_hash(sd, "done"), none)  # another story's row is not this story's
+                self.assertFalse(g.struct_done(sd, "SAT-1", [], g.cfg())["learnings_recorded"][0])
+                named = dict(self.OLD["learnings.jsonl"], story="SAT-2", summary="names it", tags=["SAT-1"])  # the judge sees this one too
+                where.write_text(json.dumps(self.OLD["learnings.jsonl"]) + "\n" + json.dumps(named) + "\n")
+                self.assertNotEqual(g.inputs_hash(sd, "done"), none)
+                self.assertTrue(g.struct_done(sd, "SAT-1", [], g.cfg())["learnings_recorded"][0])
+                self.assertNotEqual(text(), plain)
+                self.assertIn("zebra old", run(self.repo, "learnings", "zebra").stdout)
+                seen = []
+                with patch.object(g, "judge", side_effect=lambda *a, **k: seen.append(json.dumps(a, default=str)) or {"error": "x"}):
+                    try:
+                        g.cmd_score("SAT-1", "done", quiet=True)
+                    except (Exception, SystemExit):
+                        pass
+                self.assertIn("zebra old", "".join(seen)); self.assertIn("names it", "".join(seen))
+                where.unlink()
+
+    def test_two_stories_merge_one_after_the_other(self):
+        """Three branches that each recorded something merge in any order without a conflict."""
+        self.git("checkout", "-q", "main")
+        (self.repo / ".gitignore").write_text(".story-gate/.active\n.story-gate/outbox.jsonl\n")  # as `story-gate install` does
+        self.git("rm", "-q", "--cached", "--ignore-unmatch", ".story-gate/.active", ".story-gate/outbox.jsonl")  # when you work on a story in this copy
+        for n, row in self.OLD.items():
+            self.shared(n).write_text(json.dumps(row) + "\n")
+        self.git("add", "-A"); self.git("commit", "-qm", "old records")
+        for sid in ("SAT-7", "SAT-8", "SAT-9"):
+            self.git("checkout", "-qb", sid, "main"); run(self.repo, "start", sid); self.records(sid)
+            self.git("add", "-A"); self.git("commit", "-qm", sid)
+        self.git("checkout", "-q", "main")
+        for sid in ("SAT-8", "SAT-9", "SAT-7"):
+            self.git("merge", "--no-ff", "-qm", sid, sid)
+        g = load_gate(self.repo); self.addCleanup(os.environ.pop, "STORY_GATE_ROOT", None)
+        for p in (g.LEARNINGS, g.CALIB):
+            self.assertEqual([r["story"] for r in g.record_rows(p)], ["SAT-1", "SAT-7", "SAT-8", "SAT-9"])
+
+    def test_a_row_is_never_written_through_a_link(self):
+        """A linked record file, story folder or folder of all stories stops learn and label. Nothing is written behind it."""
+        stories, out = self.repo / ".story-gate/stories", Path(tempfile.mkdtemp())
+        for name, link in (("file", self.own("learnings.jsonl")), ("missing", self.own("learnings.jsonl")), ("inside", stories / "SAT-1"),
+                           ("story", stories / "SAT-1"), ("stories", stories)):
+            with self.subTest(link=name):
+                shutil.rmtree(stories, ignore_errors=True); link.parent.mkdir(parents=True, exist_ok=True)
+                target = {"file": out / "file", "inside": self.repo / "docs"}.get(name, out / name)
+                if name == "file":
+                    target.write_text("keep")
+                elif name != "missing":
+                    target.mkdir(exist_ok=True)
+                try:
+                    os.symlink(str(target), str(link), target_is_directory=target.is_dir())
+                except (OSError, NotImplementedError):
+                    self.skipTest("no symlinks here")
+                r = run(self.repo, "learn", "SAT-1", "--type", "learning", "--summary", "x")
+                self.assertNotEqual(r.returncode, 0); self.assertIn("doesn't write through links", r.stderr)
+                if name not in ("file", "missing"):
+                    self.assertNotEqual(run(self.repo, "label", "SAT-1", "ready", "wrong").returncode, 0)
+                    self.assertEqual(list(target.iterdir()), [])
+                link.unlink()
+        self.assertEqual(((out / "file").read_text(), (out / "missing").exists()), ("keep", False))
+
+    def test_a_name_that_differs_in_capitals_never_shares_a_folder(self):
+        """Where the disk ignores capitals, the second spelling is refused with the right name. Elsewhere they are two stories."""
+        run(self.repo, "start", "SAT-1"); self.records()
+        stories, kept = self.repo / ".story-gate/stories", self.own("learnings.jsonl").read_bytes()
+        if not (stories / "sat-1").exists():
+            self.records("sat-1"); self.assertEqual(len(self.rows(self.own("learnings.jsonl", "sat-1"))), 1)
+            shutil.rmtree(stories / "sat-1")
+            (stories / "SAT-2").mkdir()
+            os.symlink("SAT-1", str(stories / "sat-1"), target_is_directory=True)  # stands in for such a disk
+            g = load_gate(self.repo); self.addCleanup(os.environ.pop, "STORY_GATE_ROOT", None)
+            with patch.object(g.os, "listdir", return_value=["SAT-1", "SAT-2"]), self.assertRaisesRegex(SystemExit, "already here as SAT-1[.]"):
+                g.sdir("sat-1")
+        else:
+            for a in (("start", "sat-1"), ("learn", "sat-1", "--type", "learning", "--summary", "x"), ("label", "sat-1", "ready", "wrong")):
+                r = run(self.repo, *a); self.assertNotEqual(r.returncode, 0); self.assertIn("already here as SAT-1.", r.stderr)
+        self.assertEqual(self.own("learnings.jsonl").read_bytes(), kept)
+
+    def test_two_learnings_in_one_moment_get_two_ids(self):
+        """The time alone can repeat, so each new id has an ending of its own."""
+        g = load_gate(self.repo); self.addCleanup(os.environ.pop, "STORY_GATE_ROOT", None)
+        with patch.object(g.time, "time", return_value=1.0):
+            for text in ("one", "two"):
+                g.cmd_learn("SAT-1", {"type": "learning", "summary": text})
+        ids = [r["id"] for r in self.rows(self.own("learnings.jsonl"))]
+        self.assertEqual(len(set(ids)), 2, ids); self.assertTrue(all(i.startswith("L-SAT-1-1000-") for i in ids), ids)
+
+    def test_a_new_row_reads_only_the_end_of_a_long_file(self):
+        """The last byte says whether a line is open. The rows before it are never loaded."""
+        import tracemalloc
+        g = load_gate(self.repo); self.addCleanup(os.environ.pop, "STORY_GATE_ROOT", None)
+        own = self.own("learnings.jsonl"); own.parent.mkdir(parents=True)
+        own.write_bytes(b""); g.add_record(g.LEARNINGS, "SAT-1", "{}")
+        self.assertEqual(own.read_bytes().replace(b"\r\n", b"\n"), b"{}\n")  # an empty file has no last byte
+        for end, between in ((b"\n", b""), (b"}", b"\n")):
+            with own.open("wb") as f:
+                f.write(b" " * 8_000_000 + end)
+            traced = tracemalloc.is_tracing()  # by whoever runs the tests: leave it on, and count from here
+            tracemalloc.start()
+            try:
+                tracemalloc.reset_peak(); before = tracemalloc.get_traced_memory()[0]
+                g.add_record(g.LEARNINGS, "SAT-1", "{}"); peak = tracemalloc.get_traced_memory()[1]
+            finally:
+                traced or tracemalloc.stop()
+            self.assertLess(peak - before, 1_000_000)
+            self.assertEqual(own.read_bytes()[8_000_000:].replace(b"\r\n", b"\n"), end + between + b"{}\n")
+
+    def test_the_storys_own_rows_are_records_not_work(self):
+        """The two names count as records in a story folder only, not in a folder below it."""
+        g = load_gate(self.repo); self.addCleanup(os.environ.pop, "STORY_GATE_ROOT", None)
+        for n in self.OLD:
+            self.assertTrue(g.is_record(".story-gate/stories/SAT-1/" + n))
+            self.assertFalse(g.is_record(".story-gate/stories/SAT-1/sub/" + n))
