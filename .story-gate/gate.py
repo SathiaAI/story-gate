@@ -592,7 +592,7 @@ def protected(path, c):
 
 def jsonl(p):
     out = []
-    for line in rd(p).splitlines():
+    for line in rd(p).split("\n"):  # not splitlines(): a row may hold U+2028, U+2029 or U+0085
         try:
             r = json.loads(line) if line.strip() else None
             if isinstance(r, dict):
@@ -608,11 +608,16 @@ def record_rows(shared):
 
 
 def add_record(shared, sid, line):
-    """Appends one row to the story's own copy of a record, so two stories never write to the same file."""
+    """Appends one row to the story's own copy of a record, so two stories never write to the same file. The row always
+    starts on a line of its own, and never goes through a link: rd() doesn't follow links either."""
     path = sdir(sid) / shared.name
+    rel = path.relative_to(ROOT)
+    if os.path.normcase(os.path.realpath(path)) != os.path.normcase(os.path.join(os.path.realpath(ROOT), str(rel))):
+        sys.exit("story-gate: %s is a link or lies behind one; story-gate doesn't write through links." % rel.as_posix())
     path.parent.mkdir(parents=True, exist_ok=True)
+    open_end = path.is_file() and path.read_bytes()[-1:] not in (b"", b"\n")
     with path.open("a", encoding="utf-8") as f:
-        f.write(line + "\n")
+        f.write(("\n" if open_end else "") + line + "\n")
 
 
 def load_json(p):

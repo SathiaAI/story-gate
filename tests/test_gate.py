@@ -3749,6 +3749,23 @@ class TestDashboard(Base):
         for p in ("a\nb/learnings.jsonl", "SAT-1/sub/learnings.jsonl", "SAT-1/learningsXjsonl"):  # the first would mix up git's answers
             self.assertIsNone(self.D.RECORD_RE.fullmatch(".story-gate/stories/" + p))
 
+    def test_every_row_that_was_written_counts(self):
+        """A new row never spoils a last row without a line end, a line separator in a text never splits a row, and two rows
+        of a story with a long id stay two. The dashboard and gate.py find the same rows."""
+        g = load_gate(self.repo); self.addCleanup(os.environ.pop, "STORY_GATE_ROOT", None)
+        self.g("checkout", "-q", "main"); long = "SAT-" + "1" * 54
+        for sid in ("SAT-2", long):
+            own = self.repo / ".story-gate/stories" / sid; own.mkdir(exist_ok=True)
+            (own / "learnings.jsonl").write_text(json.dumps({"id": "L-%s-1" % sid, "story": sid, "type": "error"}))
+            (own / "calibration.jsonl").write_text(json.dumps({"at": "7", "story": sid, "phase": "done", "label": "wrong"}))
+            for a in (("learn", sid, "--type", "error", "--summary", "a\u2028b\u2029c\x85d", "--root-cause", "r", "--rule", "r"), ("label", sid, "done", "wrong")):
+                r = run(self.repo, *a); self.assertEqual(r.returncode, 0, r.stderr)
+            self.assertEqual([[r["story"] for r in g.jsonl(own / n)] for n in ("learnings.jsonl", "calibration.jsonl")], [[sid] * 2] * 2)
+            self.assertEqual(g.jsonl(own / "learnings.jsonl")[1]["summary"], "a\u2028b\u2029c\x85d")
+        self.g("add", "-A"); self.g("commit", "-qm", "rows"); self.g("push", "-q", "origin", "main")
+        d = self.D.build(self.repo, "origin/main", "[A-Z][A-Z0-9]+-[0-9]+", now="2026-10-02T00:00:00Z")
+        self.assertEqual([m["value"] for m in d["metrics"] if m["key"] in ("false_alarms", "defects")], [5, 5])  # one of each in setUp
+
     def test_merged_done_is_not_reopened_by_a_stale_branch(self):
         self.g("checkout", "-q", "-b", "feat/old-SAT-1", "main~1" if False else "main")
         self.put("SAT-1", title="Merged story", ready="FAIL"); self.g("add", "-A"); self.g("commit", "-qm", "stale"); self.g("push", "-q", "origin", "feat/old-SAT-1")
@@ -13016,7 +13033,7 @@ class TestRecordPerStory(Base):
 
     def rows(self, p):
         """The rows of one file, or none when it isn't there."""
-        return [json.loads(x) for x in p.read_text(encoding="utf-8").splitlines()] if p.exists() else []
+        return [json.loads(x) for x in p.read_text(encoding="utf-8").split("\n")[:-1]] if p.exists() else []
 
     def records(self, sid="SAT-1"):
         """Writes one learning and one label for a story. The note holds a line separator, as pasted text can."""
@@ -13078,6 +13095,30 @@ class TestRecordPerStory(Base):
         g = load_gate(self.repo); self.addCleanup(os.environ.pop, "STORY_GATE_ROOT", None)
         for p in (g.LEARNINGS, g.CALIB):
             self.assertEqual([r["story"] for r in g.record_rows(p)], ["SAT-1", "SAT-7", "SAT-8", "SAT-9"])
+
+    def test_a_row_is_never_written_through_a_link(self):
+        """A linked record file, story folder or folder of all stories stops learn and label. Nothing is written behind it."""
+        stories, out = self.repo / ".story-gate/stories", Path(tempfile.mkdtemp())
+        for name, link in (("file", self.own("learnings.jsonl")), ("missing", self.own("learnings.jsonl")), ("inside", stories / "SAT-1"),
+                           ("story", stories / "SAT-1"), ("stories", stories)):
+            with self.subTest(link=name):
+                shutil.rmtree(stories, ignore_errors=True); link.parent.mkdir(parents=True, exist_ok=True)
+                target = {"file": out / "file", "inside": self.repo / "docs"}.get(name, out / name)
+                if name == "file":
+                    target.write_text("keep")
+                elif name != "missing":
+                    target.mkdir(exist_ok=True)
+                try:
+                    os.symlink(str(target), str(link), target_is_directory=target.is_dir())
+                except (OSError, NotImplementedError):
+                    self.skipTest("no symlinks here")
+                r = run(self.repo, "learn", "SAT-1", "--type", "learning", "--summary", "x")
+                self.assertNotEqual(r.returncode, 0); self.assertIn("doesn't write through links", r.stderr)
+                if name not in ("file", "missing"):
+                    self.assertNotEqual(run(self.repo, "label", "SAT-1", "ready", "wrong").returncode, 0)
+                    self.assertEqual(list(target.iterdir()), [])
+                link.unlink()
+        self.assertEqual(((out / "file").read_text(), (out / "missing").exists()), ("keep", False))
 
     def test_the_storys_own_rows_are_records_not_work(self):
         """The two names count as records in a story folder only, not in a folder below it."""

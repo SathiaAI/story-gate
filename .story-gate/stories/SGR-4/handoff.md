@@ -1,12 +1,12 @@
 # Handoff: SGR-4
 
 ## What changed
-- `.story-gate/gate.py`: two small functions, `record_rows` (reads both places) and `add_record` (writes to the story's own file). `learn`, `label` and `score` write through `add_record`. The five readers of the learnings go through `record_rows`. The two file names join `STORY_RECORDS`.
-- `.story-gate/sg_dashboard.py`: the dashboard reads the two files of each story folder beside the shared ones, also when the folder's name is no story id. It leaves out names that story-gate itself refuses. Rows alone make no story and move no date.
+- `.story-gate/gate.py`: two small functions, `record_rows` (reads both places) and `add_record` (writes to the story's own file, always on a new line, never through a link). `jsonl` splits at line ends only. `learn`, `label` and `score` write through `add_record`. The five readers of the learnings go through `record_rows`. The two file names join `STORY_RECORDS`.
+- `.story-gate/sg_dashboard.py`: the dashboard reads the two files of each story folder beside the shared ones, also when the folder's name is no story id. It leaves out names that story-gate itself refuses. Rows alone make no story and move no date. It splits rows at line ends only and tells rows apart by their whole id.
 - `.story-gate/PROTOCOL.md`: two sentences name both places. The rule "never delete a row" now covers the calibration rows too.
 - Version 0.11.1 in 14 files, and a section "New in v0.11.1" in `README.md`.
 - `release.json` and `release.json.sig` are gone, as `RELEASING.md` asks after a change to a runtime file. The maintainer signs again.
-- `tests/test_gate.py`: five new tests.
+- `tests/test_gate.py`: seven new tests.
 - `docs/decisions/2026-10-22-story-folder-files.md`: the two names join the list of records.
 
 ## Interfaces and contracts
@@ -22,9 +22,9 @@ Run `python3 -m unittest tests.test_gate.TestRecordPerStory tests.test_gate.Test
 - Nothing yet stops a pull request that deletes rows. PROTOCOL.md forbids it, as before.
 - Other files that several stories change can still collide.
 - The dashboard reads more files, so it is slower with many branches: 22 seconds instead of 15 with 160 stories and 60 branches.
-- Writing follows a link that someone puts in place of a story's own file, as it already does for `done.json`. Reading doesn't.
+- A link is refused before the write. A program that swaps a folder for a link in the same instant is not caught: it already controls the computer. The other files in a story folder (`done.json`, `decisions.jsonl`, `checkpoints.jsonl`) are still written through a link, as in v0.11.0.
 - The dashboard skips a record file over 1 MB without a word, as it did for the shared files.
-- A learning whose text holds a line separator (U+2028, U+2029 or U+0085) can't be read back, as before. Labels and scores don't have this fault.
+- `publish` still splits the local event file at line separators, as in v0.11.0. An event whose text holds one is sent in two parts. The records are not touched by it.
 
 ## Downstream consumers
 `viaknox/vkgate-suite` first: a pull request of its own brings the signed v0.11.1, the pins in three workflow files and `min_runtime_version`. Open stories run `score` again after that, because the version is part of a verdict.

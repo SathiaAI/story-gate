@@ -144,7 +144,8 @@ def as_json(raw):
 
 def jsonl_rows(raw, limit=500):
     rows = []
-    for line in (raw or b"").decode("utf-8", "replace").splitlines()[-limit:]:
+    lines = (raw or b"").decode("utf-8", "replace").split("\n")  # not splitlines(): a row may hold U+2028, U+2029 or U+0085
+    for line in [x for x in lines if x.strip()][-limit:]:
         try:
             v = json.loads(line)
         except ValueError:
@@ -394,7 +395,7 @@ def build(root, default_ref, id_pattern, include_local=False, now=None, gate=Non
         for spec in records:
             for row in jsonl_rows(blobs.get(spec), 20000):
                 if spec.endswith("learnings.jsonl"):
-                    learn[clean(row.get("id"), 60) or json.dumps(row, sort_keys=True)] = row
+                    learn[clean(row.get("id"), None) or json.dumps(row, sort_keys=True)] = row  # the whole id: a story id alone can fill 60 characters
                 else:
                     calib[json.dumps(row, sort_keys=True)] = row
         fj = as_json(blobs.get("%s:.story-gate/features.json" % sha))

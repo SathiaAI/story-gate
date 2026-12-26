@@ -64,6 +64,22 @@
    "expect_output": "shared files unchanged: True\\s+own rows: \\[1, 1\\]\\s+search finds old and new: True",
    "timeout": 120,
    "local_only": ""
+  },
+  {
+   "name": "a last row without a line end - line separators - a link",
+   "acs": [
+    "AC-1",
+    "AC-2"
+   ],
+   "argv": [
+    "python3",
+    "-c",
+    "import json,os,pathlib,shutil,subprocess,sys,tempfile\nd=pathlib.Path(tempfile.mkdtemp());sg=d/\".story-gate\";shutil.copytree(\".story-gate\",sg,ignore=shutil.ignore_patterns(\"stories\",\"*.jsonl\",\".active\",\"__pycache__\"))\nenv=dict(os.environ,STORY_GATE_ROOT=str(d),PYTHONDONTWRITEBYTECODE=\"1\",PYTHONIOENCODING=\"utf-8\")\ngate=lambda *a:subprocess.run([sys.executable,str(sg/\"gate.py\"),*a],cwd=d,env=env,capture_output=True,text=True,encoding=\"utf-8\")\nlearn=lambda s,t:gate(\"learn\",s,\"--type\",\"learning\",\"--summary\",t)\nown=sg/\"stories/SAT-1\";own.mkdir(parents=True);(own/\"learnings.jsonl\").write_text(json.dumps({\"id\":\"L-old\",\"story\":\"SAT-1\",\"type\":\"learning\",\"summary\":\"zebra old\"}))\nlearn(\"SAT-1\",\"zebra a\\u2028b\\u2029c\\x85d\");out=gate(\"learnings\",\"zebra\").stdout\nprint(\"open last line: both rows printed:\",\"zebra old\" in out and \"zebra a\\u2028b\\u2029c\\x85d\" in out)\nt=d/\"target\";t.write_text(\"keep\");(sg/\"stories/SAT-2\").mkdir();os.symlink(t,sg/\"stories/SAT-2/learnings.jsonl\")\nr=learn(\"SAT-2\",\"x\");print(\"link: exit\",r.returncode,\"target\",t.read_text())"
+   ],
+   "expect_exit": 0,
+   "expect_output": "both rows printed: True\\s+link: exit 1 target keep",
+   "timeout": 120,
+   "local_only": ""
   }
  ]
 }
