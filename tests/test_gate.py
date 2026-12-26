@@ -23,8 +23,8 @@ def run(repo, *args, stdin=None, env=None):
 class Base(unittest.TestCase):
     def setUp(self):
         env = patch.dict(os.environ); env.start(); self.addCleanup(env.stop)
-        for k in ("GITHUB_REPOSITORY", "GITHUB_EVENT_PATH", "GITHUB_ACTIONS"):
-            os.environ.pop(k, None)  # code run in-process must not see the CI runner's own repository or event
+        for k in ("GITHUB_REPOSITORY", "GITHUB_EVENT_PATH", "GITHUB_ACTIONS", "GITHUB_BASE_REF", "GITHUB_HEAD_REF", "SG_BASE_REF", "SG_HEAD_REF"):
+            os.environ.pop(k, None)  # code run in-process must not see the CI runner's own repository, event or pull request
         self.repo = Path(tempfile.mkdtemp())
         shutil.copytree(SRC, self.repo / ".story-gate", ignore=shutil.ignore_patterns("stories", "__pycache__", "*.jsonl", "judge-calibration.json"))
         g = lambda *a: subprocess.run(["git", *a], cwd=self.repo, capture_output=True, check=True)
