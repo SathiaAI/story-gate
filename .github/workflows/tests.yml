@@ -5,8 +5,10 @@ permissions:
 jobs:
   unit:
     strategy:
+      fail-fast: false # one missing Python must not hide the other five results
       matrix: { os: [ubuntu-latest, windows-latest, macos-latest], python: ["3.9", "3.12"] }
-    runs-on: ${{ matrix.os }}
+    # GitHub has no Python 3.9 for Ubuntu 26.04, which is ubuntu-latest now. The job keeps its name: main requires it.
+    runs-on: ${{ matrix.os == 'ubuntu-latest' && matrix.python == '3.9' && 'ubuntu-24.04' || matrix.os }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
