@@ -13170,12 +13170,14 @@ class TestRecordPerStory(Base):
         for end, between in ((b"\n", b""), (b"}", b"\n")):
             with own.open("wb") as f:
                 f.write(b" " * 8_000_000 + end)
+            traced = tracemalloc.is_tracing()  # by whoever runs the tests: leave it on, and count from here
             tracemalloc.start()
             try:
+                tracemalloc.reset_peak(); before = tracemalloc.get_traced_memory()[0]
                 g.add_record(g.LEARNINGS, "SAT-1", "{}"); peak = tracemalloc.get_traced_memory()[1]
             finally:
-                tracemalloc.stop()
-            self.assertLess(peak, 1_000_000)
+                traced or tracemalloc.stop()
+            self.assertLess(peak - before, 1_000_000)
             self.assertEqual(own.read_bytes()[8_000_000:].replace(b"\r\n", b"\n"), end + between + b"{}\n")
 
     def test_the_storys_own_rows_are_records_not_work(self):

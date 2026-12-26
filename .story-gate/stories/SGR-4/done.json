@@ -49,37 +49,37 @@
   },
   "impl_matches_acs": {
    "status": "PASS",
-   "score": 0.88,
+   "score": 0.89,
    "kind": "jev",
    "group": "3-tests"
   },
   "impl_no_unplanned_scope": {
    "status": "CONCERNS",
-   "score": 0.43,
+   "score": 0.45,
    "kind": "jev",
    "group": "2-drift"
   },
   "drift_trd_after": {
    "status": "CONCERNS",
-   "score": 0.66,
+   "score": 0.67,
    "kind": "jev",
    "group": "2-drift"
   },
   "tests_implemented": {
    "status": "PASS",
-   "score": 0.84,
+   "score": 0.85,
    "kind": "jev",
    "group": "3-tests"
   },
   "no_deferrals": {
    "status": "PASS",
-   "score": 0.87,
+   "score": 0.85,
    "kind": "jev",
    "group": "3-tests"
   },
   "handoff_out": {
    "status": "PASS",
-   "score": 0.91,
+   "score": 0.9,
    "kind": "jev",
    "group": "4-handoff"
   },
@@ -92,16 +92,16 @@
  },
  "story": "SGR-4",
  "phase": "done",
- "at": "2026-12-26T05:50:59Z",
+ "at": "2026-12-26T10:20:54Z",
  "judge": "jev",
  "judge_provider": "openrouter",
  "judge_model": "typesafe/jev-1.13-20260917",
  "judge_note": null,
  "jev_error": null,
- "inputs_hash": "f9d6eaeb6f2bf5bb",
+ "inputs_hash": "3336ce738de3bf78",
  "inputs_hash_base": null,
  "drift_confidence": 0.84,
- "cost": 0.001012788,
+ "cost": 0.00101283,
  "gate_version": "0.11.0",
  "writing": {
   "score": 0.903,

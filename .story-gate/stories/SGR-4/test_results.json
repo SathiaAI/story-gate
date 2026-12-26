@@ -1,9 +1,9 @@
 {
  "command": "python3 -m unittest tests.test_gate.TestRecordPerStory tests.test_gate.TestDashboard tests.test_gate.TestStoryFolderFiles tests.test_gate.TestReviewLessons tests.test_gate.TestMarketplacePackaging tests.test_packaging",
  "exit_code": 0,
- "seconds": 121.0,
- "head": "f2448a27e2643ab87b4ac0118088f2c9881a78e1",
- "fingerprint": "cab34d757ab84c5f",
- "at": "2026-12-26T05:34:38Z",
- "output_tail": "story-gate: learning L-SAT-1-1000-851a9d06 saved\nstory-gate: learning L-SAT-1-1000-e97e1eda saved\n................................................................s.....\n----------------------------------------------------------------------\nRan 70 tests in 120.698s\n\nOK (skipped=1)\n"
+ "seconds": 128.6,
+ "head": "ca898644206347ed49d7d9d52bd9250f93f4f818",
+ "fingerprint": "ee359f5447dbec53",
+ "at": "2026-12-26T10:20:13Z",
+ "output_tail": "story-gate: learning L-SAT-1-1000-db95e9e7 saved\nstory-gate: learning L-SAT-1-1000-a2c72306 saved\n................................................................s.....\n----------------------------------------------------------------------\nRan 70 tests in 128.316s\n\nOK (skipped=1)\n"
 }
