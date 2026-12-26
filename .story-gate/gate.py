@@ -464,6 +464,10 @@ def now():
 def sdir(sid):
     if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]{0,80}", sid or ""):
         sys.exit("bad story id: %r" % sid)
+    names = os.listdir(STORIES) if (STORIES / sid).is_dir() else [sid]
+    if sid not in names:  # a disk that ignores capitals opens SAT-1 for sat-1 too
+        same = [n for n in names if (STORIES / n).is_dir() and os.path.samefile(STORIES / n, STORIES / sid)]
+        sys.exit("story-gate: %s is already here as %s. This disk takes both names for one folder, so use that one." % (sid, " or ".join(same)))
     return STORIES / sid
 
 
@@ -615,7 +619,11 @@ def add_record(shared, sid, line):
     if os.path.normcase(os.path.realpath(path)) != os.path.normcase(os.path.join(os.path.realpath(ROOT), str(rel))):
         sys.exit("story-gate: %s is a link or lies behind one; story-gate doesn't write through links." % rel.as_posix())
     path.parent.mkdir(parents=True, exist_ok=True)
-    open_end = path.is_file() and path.read_bytes()[-1:] not in (b"", b"\n")
+    open_end = False
+    if path.is_file() and path.stat().st_size:
+        with path.open("rb") as f:
+            f.seek(-1, os.SEEK_END)
+            open_end = f.read(1) != b"\n"
     with path.open("a", encoding="utf-8") as f:
         f.write(("\n" if open_end else "") + line + "\n")
 
@@ -3129,7 +3137,7 @@ def cmd_learn(sid, kv):
         sys.exit("learn needs --type error|learning|pattern|none and --summary")
     if t in ("error", "pattern") and not (kv.get("root-cause") and kv.get("rule")):
         sys.exit("errors/patterns need --root-cause and --rule (the prevention rule other agents should follow)")
-    rec = {"id": "L-%s-%d" % (sid, int(time.time() * 1000) % 10 ** 9), "story": sid, "type": t, "summary": kv["summary"],
+    rec = {"id": "L-%s-%d-%s" % (sid, int(time.time() * 1000) % 10 ** 9, os.urandom(4).hex()), "story": sid, "type": t, "summary": kv["summary"],
            "root_cause": kv.get("root-cause", ""), "rule": kv.get("rule", ""),
            "tags": [x.strip() for x in kv.get("tags", "").split(",") if x.strip()],
            "client": kv.get("client", ""), "at": now()}

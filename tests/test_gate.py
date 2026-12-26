@@ -3795,6 +3795,20 @@ class TestDashboard(Base):
         d = self.D.build(self.repo, "origin/main", "[A-Z][A-Z0-9]+-[0-9]+")
         self.assertNotIn("..evil", [s["id"] for s in d["stories"]]); self.assertTrue(any("over" in o for o in d["omissions"]))
 
+    def test_a_record_file_that_is_too_big_is_named_as_not_shown(self):
+        """The shared rows and a story's own rows count in that note too."""
+        self.g("checkout", "-q", "main"); sg = self.repo / ".story-gate"
+        (sg / "stories/SAT-2/calibration.jsonl").write_text(json.dumps({"at": "9", "story": "SAT-2", "phase": "done", "label": "wrong"}) + "\n")
+        for size, files in ((0, 0), (self.D.MAX_BLOB, 2)):
+            for p in (sg / "learnings.jsonl", sg / "stories/SAT-2/calibration.jsonl"):
+                p.write_text(p.read_text() + " " * size + "\n")
+            self.g("add", "-A"); self.g("commit", "-qm", "rows %d" % size); self.g("push", "-q", "origin", "main")
+            d = self.D.build(self.repo, "origin/main", "[A-Z][A-Z0-9]+-[0-9]+", now="2026-10-02T00:00:00Z")
+            self.assertEqual([o for o in d["omissions"] if o.startswith("origin/main")],
+                             ["origin/main: %d record file(s) over %d bytes were skipped" % (files, self.D.MAX_BLOB)] if files else [])
+            self.assertEqual([m["value"] for m in d["metrics"] if m["key"] == "false_alarms"], [1 if files else 2])  # the size limit still holds
+            page = self.D.to_html(d); self.assertEqual("were skipped" in page, bool(files))
+
     def test_publish_creates_then_updates_and_never_goes_backwards(self):
         import importlib; G = importlib.import_module("sg_github"); keep_github_fakes_local(self, G)
         state = {"issues": []}
@@ -13119,6 +13133,50 @@ class TestRecordPerStory(Base):
                     self.assertEqual(list(target.iterdir()), [])
                 link.unlink()
         self.assertEqual(((out / "file").read_text(), (out / "missing").exists()), ("keep", False))
+
+    def test_a_name_that_differs_in_capitals_never_shares_a_folder(self):
+        """Where the disk ignores capitals, the second spelling is refused with the right name. Elsewhere they are two stories."""
+        run(self.repo, "start", "SAT-1"); self.records()
+        stories, kept = self.repo / ".story-gate/stories", self.own("learnings.jsonl").read_bytes()
+        if not (stories / "sat-1").exists():
+            self.records("sat-1"); self.assertEqual(len(self.rows(self.own("learnings.jsonl", "sat-1"))), 1)
+            shutil.rmtree(stories / "sat-1")
+            (stories / "SAT-2").mkdir()
+            os.symlink("SAT-1", str(stories / "sat-1"), target_is_directory=True)  # stands in for such a disk
+            g = load_gate(self.repo); self.addCleanup(os.environ.pop, "STORY_GATE_ROOT", None)
+            with patch.object(g.os, "listdir", return_value=["SAT-1", "SAT-2"]), self.assertRaisesRegex(SystemExit, "already here as SAT-1[.]"):
+                g.sdir("sat-1")
+        else:
+            for a in (("start", "sat-1"), ("learn", "sat-1", "--type", "learning", "--summary", "x"), ("label", "sat-1", "ready", "wrong")):
+                r = run(self.repo, *a); self.assertNotEqual(r.returncode, 0); self.assertIn("already here as SAT-1.", r.stderr)
+        self.assertEqual(self.own("learnings.jsonl").read_bytes(), kept)
+
+    def test_two_learnings_in_one_moment_get_two_ids(self):
+        """The time alone can repeat, so each new id has an ending of its own."""
+        g = load_gate(self.repo); self.addCleanup(os.environ.pop, "STORY_GATE_ROOT", None)
+        with patch.object(g.time, "time", return_value=1.0):
+            for text in ("one", "two"):
+                g.cmd_learn("SAT-1", {"type": "learning", "summary": text})
+        ids = [r["id"] for r in self.rows(self.own("learnings.jsonl"))]
+        self.assertEqual(len(set(ids)), 2, ids); self.assertTrue(all(i.startswith("L-SAT-1-1000-") for i in ids), ids)
+
+    def test_a_new_row_reads_only_the_end_of_a_long_file(self):
+        """The last byte says whether a line is open. The rows before it are never loaded."""
+        import tracemalloc
+        g = load_gate(self.repo); self.addCleanup(os.environ.pop, "STORY_GATE_ROOT", None)
+        own = self.own("learnings.jsonl"); own.parent.mkdir(parents=True)
+        own.write_bytes(b""); g.add_record(g.LEARNINGS, "SAT-1", "{}")
+        self.assertEqual(own.read_bytes().replace(b"\r\n", b"\n"), b"{}\n")  # an empty file has no last byte
+        for end, between in ((b"\n", b""), (b"}", b"\n")):
+            with own.open("wb") as f:
+                f.write(b" " * 8_000_000 + end)
+            tracemalloc.start()
+            try:
+                g.add_record(g.LEARNINGS, "SAT-1", "{}"); peak = tracemalloc.get_traced_memory()[1]
+            finally:
+                tracemalloc.stop()
+            self.assertLess(peak, 1_000_000)
+            self.assertEqual(own.read_bytes()[8_000_000:].replace(b"\r\n", b"\n"), end + between + b"{}\n")
 
     def test_the_storys_own_rows_are_records_not_work(self):
         """The two names count as records in a story folder only, not in a folder below it."""

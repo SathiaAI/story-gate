@@ -388,7 +388,7 @@ def build(root, default_ref, id_pattern, include_local=False, now=None, gate=Non
                 pc = None
             specs += ["%s:%s" % (sha, f) for f in spec_names]
         blobs = repo.blobs(specs)
-        too_big = [s for s, b in blobs.items() if b is None and s.split(":", 1)[1].split("/")[-1] in STORY_FILES and s in specs]
+        too_big = [s for s, b in blobs.items() if b is None and (s in records or s.split(":", 1)[1].split("/")[-1] in STORY_FILES and s in specs)]
         dates, file_dates = repo.last_dates(sha)
         if merged:
             policy_blob = blobs.get("%s:.story-gate/budgets.json" % sha)

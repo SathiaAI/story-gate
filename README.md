@@ -29,6 +29,8 @@ story-gate makes your AI coding tool plan before it builds, check its course whi
 
 - **Two stories no longer collide in the record files.** Each story now keeps its learnings and calibration rows in its own folder. Before, all stories added rows to the same two files, so pull requests that merged one after the other conflicted there. The old shared files are still read; nothing has to be moved. Upgrade every computer and workflow together, and set `min_runtime_version` to `0.11.1` in `.story-gate/config.json`: an older copy does not see the new rows. For the same reason, don't go back to v0.11.0.
 - **Rows that were written are read again.** A row no longer gets lost when the last line of its file has no line end, or when its text holds a line separator. The dashboard tells rows apart by their whole id. `learn`, `label` and `score` refuse to add a row through a link.
+- **One story, one name.** On a disk that ignores capitals (Windows, most Macs), story-gate refuses `sat-1` when the story is there as `SAT-1`. Before, both names shared one folder.
+- **The dashboard says when it leaves out rows.** A record file over 1 MB now counts in the note "Not shown".
 
 ## New in v0.11.0
 

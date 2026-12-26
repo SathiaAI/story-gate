@@ -8,10 +8,10 @@
    "expect_exit": 0,
    "output_matched": true,
    "note": "",
-   "seconds": 4.1,
-   "fingerprint": "ee8bf6117932245e",
+   "seconds": 3.2,
+   "fingerprint": "cab34d757ab84c5f",
    "source": "local",
-   "at": "2026-12-26T01:36:28Z",
+   "at": "2026-12-26T05:34:41Z",
    "output_tail": "three merges, no conflict; rows found: 4 of 4\n"
   },
   "rows count from every folder and make no story": {
@@ -21,11 +21,11 @@
    "expect_exit": 0,
    "output_matched": true,
    "note": "",
-   "seconds": 6.5,
-   "fingerprint": "ee8bf6117932245e",
+   "seconds": 5.3,
+   "fingerprint": "cab34d757ab84c5f",
    "source": "local",
-   "at": "2026-12-26T01:36:35Z",
-   "output_tail": ".\n----------------------------------------------------------------------\nRan 1 test in 6.091s\n\nOK\n"
+   "at": "2026-12-26T05:34:47Z",
+   "output_tail": ".\n----------------------------------------------------------------------\nRan 1 test in 4.929s\n\nOK\n"
   },
   "only the exact names directly in the story folder are records": {
    "spec": "c04ceb42ff987a4b",
@@ -34,11 +34,11 @@
    "expect_exit": 0,
    "output_matched": true,
    "note": "",
-   "seconds": 4.3,
-   "fingerprint": "ee8bf6117932245e",
+   "seconds": 3.2,
+   "fingerprint": "cab34d757ab84c5f",
    "source": "local",
-   "at": "2026-12-26T01:36:40Z",
-   "output_tail": "..\n----------------------------------------------------------------------\nRan 2 tests in 3.886s\n\nOK\n"
+   "at": "2026-12-26T05:34:50Z",
+   "output_tail": "..\n----------------------------------------------------------------------\nRan 2 tests in 2.818s\n\nOK\n"
   },
   "rows go to the storys own files and the search reads both places": {
    "spec": "3c73e510566deb37",
@@ -47,10 +47,10 @@
    "expect_exit": 0,
    "output_matched": true,
    "note": "",
-   "seconds": 1.5,
-   "fingerprint": "ee8bf6117932245e",
+   "seconds": 1.1,
+   "fingerprint": "cab34d757ab84c5f",
    "source": "local",
-   "at": "2026-12-26T01:36:42Z",
+   "at": "2026-12-26T05:34:52Z",
    "output_tail": "shared files unchanged: True\nown rows: [1, 1]\nsearch finds old and new: True\n"
   },
   "a last row without a line end - line separators - a link": {
@@ -60,10 +60,10 @@
    "expect_exit": 0,
    "output_matched": true,
    "note": "",
-   "seconds": 1.1,
-   "fingerprint": "ee8bf6117932245e",
+   "seconds": 0.8,
+   "fingerprint": "cab34d757ab84c5f",
    "source": "local",
-   "at": "2026-12-26T01:36:51Z",
+   "at": "2026-12-26T05:34:53Z",
    "output_tail": "open last line: both rows printed: True\nlink: exit 1 target keep\n"
   }
  }

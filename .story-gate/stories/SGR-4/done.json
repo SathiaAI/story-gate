@@ -55,13 +55,13 @@
   },
   "impl_no_unplanned_scope": {
    "status": "CONCERNS",
-   "score": 0.46,
+   "score": 0.43,
    "kind": "jev",
    "group": "2-drift"
   },
   "drift_trd_after": {
    "status": "CONCERNS",
-   "score": 0.69,
+   "score": 0.66,
    "kind": "jev",
    "group": "2-drift"
   },
@@ -79,60 +79,61 @@
   },
   "handoff_out": {
    "status": "PASS",
-   "score": 0.89,
+   "score": 0.91,
    "kind": "jev",
    "group": "4-handoff"
   },
   "learnings_specific": {
    "status": "PASS",
-   "score": 0.91,
+   "score": 0.92,
    "kind": "jev",
    "group": "5-learnings"
   }
  },
  "story": "SGR-4",
  "phase": "done",
- "at": "2026-12-26T01:37:12Z",
+ "at": "2026-12-26T05:50:59Z",
  "judge": "jev",
  "judge_provider": "openrouter",
  "judge_model": "typesafe/jev-1.13-20260917",
  "judge_note": null,
  "jev_error": null,
- "inputs_hash": "ac9c75c4e5c37ff5",
+ "inputs_hash": "f9d6eaeb6f2bf5bb",
  "inputs_hash_base": null,
- "drift_confidence": 0.92,
- "cost": 0.000994728,
+ "drift_confidence": 0.84,
+ "cost": 0.001012788,
  "gate_version": "0.11.0",
  "writing": {
-  "score": 0.93,
+  "score": 0.903,
   "target": 0.8,
-  "checked": 129,
-  "passed": 120,
+  "checked": 154,
+  "passed": 139,
   "status": "ok",
   "parts": {
    "validation.md": {
-    "score": 0.974,
-    "checked": 78,
-    "long_paragraphs": 0,
-    "passive": 9,
+    "score": 0.968,
+    "checked": 94,
+    "long_paragraphs": 1,
+    "passive": 11,
     "examples": [
      "34 words (max 25): Each story now keeps its learnings and calibration rows in its own folder, so two pull requests no longer collide there. story-gate no longer writes to the old ",
      "28 words (max 25): A scratch project with one old row in each shared file:  CODE  and  CODE  leave both files untouched, and the search shows the old and the new row."
     ]
    },
    "handoff.md": {
-    "score": 0.955,
-    "checked": 44,
-    "long_paragraphs": 0,
+    "score": 0.92,
+    "checked": 50,
+    "long_paragraphs": 1,
     "passive": 3,
     "examples": [
+     "32 words (max 25): CODE : two small functions,  CODE  (reads both places) and  CODE  (writes to the story's own file, always on a new line, never through a link; it reads only the",
      "27 words (max 25): Main needs this change too, before the next release is cut from it: a small pull request of its own, with conflicts in  CODE ,  CODE  and  CODE .",
      "22 words (max 20): Don't go back to v0.11.0: the signed-copy check refuses an older release, and that copy doesn't see the new rows."
     ]
    },
    "learnings": {
-    "score": 0.286,
-    "checked": 7,
+    "score": 0.2,
+    "checked": 10,
     "long_paragraphs": 1,
     "passive": 3,
     "examples": [
