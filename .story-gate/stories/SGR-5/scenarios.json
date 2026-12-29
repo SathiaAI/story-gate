@@ -1,0 +1,57 @@
+{
+ "story": "SGR-5",
+ "scenarios": [
+  {
+   "name": "outcome line required",
+   "acs": [
+    "AC-1",
+    "AC-4"
+   ],
+   "argv": [
+    "python3",
+    "-m",
+    "unittest",
+    "-v",
+    "tests.test_gate.TestOutcomeLine.test_new_story_needs_an_outcome_first"
+   ],
+   "expect_exit": 0,
+   "expect_output": "OK",
+   "timeout": 120,
+   "local_only": ""
+  },
+  {
+   "name": "base branch story exempt",
+   "acs": [
+    "AC-2"
+   ],
+   "argv": [
+    "python3",
+    "-m",
+    "unittest",
+    "-v",
+    "tests.test_gate.TestOutcomeLine.test_story_already_on_the_base_branch_is_exempt"
+   ],
+   "expect_exit": 0,
+   "expect_output": "OK",
+   "timeout": 120,
+   "local_only": ""
+  },
+  {
+   "name": "outcome is not a criterion",
+   "acs": [
+    "AC-3"
+   ],
+   "argv": [
+    "python3",
+    "-m",
+    "unittest",
+    "-v",
+    "tests.test_gate.TestOutcomeLine.test_outcome_and_label_are_not_criteria"
+   ],
+   "expect_exit": 0,
+   "expect_output": "OK",
+   "timeout": 120,
+   "local_only": ""
+  }
+ ]
+}

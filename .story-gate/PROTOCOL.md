@@ -41,6 +41,7 @@ If your client can't spawn sub-agents, or can't pick their model, do the steps y
    - Linear issue, repo file, control-hub document, or a `command` source (`gate.py source <ID>`).
    - Write it **verbatim** into `story.md`. Fill the front matter: `source` and `depends_on`. For every ID in `depends_on`, add a `### <ID>` block under `## Dependencies` with `when: before-start|before-merge` and `why:`. Fill `## Risks` (`### R1: title` with `likelihood`, `impact`, optional `mitigation`) and `## Blockers` (`### B1: title` with `owner`, `status: open|resolved`), or write `None`. `consumers` is legacy: leave it out for new stories. See `docs/dependencies.md`.
    - If the story comes from a Spec Kit spec or an OpenSpec change, also add `spec: <path>` (e.g. `specs/001-x/spec.md`, `specs/001-x/spec.md#US1`, or `openspec/changes/<change>`).
+   - Under `## Acceptance criteria`, make the first line `Outcome: <one or two plain sentences>`. Then add `Proven by:` (optional) and the criteria. READY checks this line for every story that isn't on the base branch yet. If the source states no outcome, ask the owner for it.
    - Don't improve the story here. Gaps are findings, not something to fix silently.
 
 3. ∥ **Context** (model: `context`). Fill `context.md`, quoting only relevant excerpts, each with its source:
@@ -170,7 +171,7 @@ Checkpoints are appended to `stories/<ID>/checkpoints.jsonl` and published as `s
    - It runs the pinned tests itself, then re-scores READY and DONE with the judge.
    - It checks that the independent reviewers have no open threads.
    - It shows the evidence in the check summary.
-3. A **code owner approves the latest commit** in GitHub's own review screen. A comment is not an approval, and any new push cancels the approval. Then the human merges.
+3. A **code owner approves the latest commit** in GitHub's own review screen. A reviewer asks: **is the outcome real, and do the examples prove it?** A comment is not an approval, and any new push cancels the approval. Then the human merges.
 4. After the merge, an audit job opens an issue if anything was merged without that approval.
 
 ## Writing (plain English for a non-coder)

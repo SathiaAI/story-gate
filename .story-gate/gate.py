@@ -849,7 +849,33 @@ def struct_ready(sd):
     if cov is not None:
         out["spec_covered"] = cov
     out.update(story_link_checks(sd, fm, story))
+    if not on_base_branch(sd.name):  # stories already on the base branch predate the outcome line
+        out["outcome_stated"] = (has_outcome(story), "under '## Acceptance criteria', make the first line "
+                                 "'Outcome: <one or two plain sentences>' (not empty, not TODO)")
     return out, fm
+
+
+def has_outcome(story):
+    """True when the first non-empty line under an 'Acceptance criteria' heading states the outcome."""
+    lines = _visible(story.replace("\r\n", "\n").split("\n"))  # a commented-out or fenced line doesn't count
+    for i, line in enumerate(lines):
+        h = _atx(line) if line else None
+        if h and _section(h[1]) == "ac":
+            first = next((x.strip() for x in lines[i + 1:] if x and x.strip()), "")
+            m = OUTCOME.match(first)
+            if m and not m.group(1).upper().startswith("TODO"):
+                return True
+    return False
+
+
+def on_base_branch(sid):
+    """True when story.md is already on the base branch. Unknown (no such branch) is False, so the check applies."""
+    want = os.environ.get("SG_BASE_REF") or os.environ.get("GITHUB_BASE_REF") or cfg()["base_branch"]
+    name = re.sub(r"^origin/", "", want)
+    for r in ("origin/" + name, name):  # the local branch only when there is no origin one
+        if git("rev-parse", "--verify", "--quiet", r + "^{commit}").strip():
+            return bool(git("show", "%s:%s" % (r, STORY_FILE % (sid, "story.md"))))
+    return False
 
 
 # ------------------------------------------------------------------ story dependencies, risks, blockers (docs/dependencies.md)
@@ -1078,6 +1104,7 @@ WHAT_TO_BUILD = re.compile(r"^[ \t]*\*\*What to build\b", re.I | re.M)
 TICKET_TITLE = re.compile(r"^ {0,3}#[ \t]+\d{1,4}[ \t]*[:.)\-–—]")
 SETEXT = re.compile(r"^ {0,3}(?:=+|-+)[ \t]*$")
 BOLD_LABEL = re.compile(r"^ {0,3}\*\*([^*\n]+?)\*\*[ \t]*:?[ \t]*$")
+OUTCOME = re.compile(r"^Outcome:[ \t]*(\S.*)$")
 CRITERION_PLACEHOLDER = re.compile(r"^(?:acceptance\s+)?criterion\s+\d+$", re.I)
 
 
@@ -1277,6 +1304,9 @@ def spec_scenarios(text, unread=None):
             if ind >= 2 or s.startswith(">"):
                 bad(line); continue
             close()
+            if sect == "ac" and explicit and not count["ac"] and (OUTCOME.match(s) or s == "Proven by:") \
+                    and not _req_like(s, broad=False):
+                continue  # the outcome line and its label, ahead of the criteria, are not criteria
             m = CHECKBOX.match(s) if sect == "ac" else USER_STORY.match(s)
             if m and (sect == "ac" or I_WANT.search(m.group(2))):
                 count[sect] += 1
@@ -1877,7 +1907,13 @@ consumers: []
 TODO: 3 to 6 short sentences a non-coder can read (PROTOCOL.md > Writing): who this helps, what changes, how we know it works.
 
 ## Story (word for word from the source)
-TODO: paste the full story text: who/why, scope, out of scope, interfaces, NFRs, acceptance criteria (AC-1, AC-2, ...).
+TODO: paste the full story text: who/why, scope, out of scope, interfaces, NFRs.
+
+## Acceptance criteria
+Outcome: TODO (one or two plain sentences: what is true for someone when this story is done)
+
+Proven by:
+TODO: the acceptance criteria (AC-1, AC-2, ...), each an example that proves the outcome.
 
 ## Dependencies
 None
@@ -3363,6 +3399,7 @@ NEXT_READY = (("story_present", "story.md", "Paste the full story into story.md,
               ("blockers_resolved", "blockers", "Resolve every open blocker in story.md's ## Blockers (or move it to ## Risks with a mitigation)"),
               ("risks_handled", "risks", "Fix the ## Risks section of story.md (docs/dependencies.md)"),
               ("consumers_match", "consumers", "Drop the legacy `consumers:` line from story.md: story-gate works it out from depends_on"),
+              ("outcome_stated", "story.md", "State the outcome in story.md as the first line under '## Acceptance criteria'"),
               ("spec_covered", "spec links", "Name every scenario of the linked spec in an AC's `covers` list in tests.json "
                "(list them with `story-gate spec-scenarios <spec path>`)"))
 NEXT_DONE = (("spec_covered", "spec links", "Name every scenario of the linked spec in an AC's `covers` list in tests.json"),

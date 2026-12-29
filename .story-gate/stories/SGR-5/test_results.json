@@ -1,0 +1,9 @@
+{
+ "command": "python3 -m unittest tests.test_gate.TestOutcomeLine tests.test_gate.TestDependencies tests.test_gate.TestNext tests.test_gate.TestMattPocockFormats tests.test_gate.TestReviewLessons tests.test_gate.TestMarketplacePackaging",
+ "exit_code": 0,
+ "seconds": 93.9,
+ "head": "8ef73d9b16b150b8e1f65ac797866abf23f6d2ec",
+ "fingerprint": "90b8ee81e5041db8",
+ "at": "2026-12-29T05:56:53Z",
+ "output_tail": ".............................................................................\n----------------------------------------------------------------------\nRan 77 tests in 93.782s\n\nOK\n"
+}

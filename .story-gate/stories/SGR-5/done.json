@@ -1,0 +1,105 @@
+{
+ "overall": "FAIL",
+ "drift": "architect_must_decide",
+ "checks": {
+  "ready_gate_passed": {
+   "status": "FAIL",
+   "why": "READY gate not passed or out of date (overall=FAIL; the story, test plan or PRD/TRD changed since) - re-run READY",
+   "kind": "structural"
+  },
+  "handoff_written": {
+   "status": "PASS",
+   "why": "",
+   "kind": "structural"
+  },
+  "learnings_recorded": {
+   "status": "PASS",
+   "why": "",
+   "kind": "structural"
+  },
+  "tests_ran_green": {
+   "status": "PASS",
+   "why": "",
+   "kind": "structural"
+  },
+  "code_changed": {
+   "status": "PASS",
+   "why": "",
+   "kind": "structural"
+  },
+  "traceability": {
+   "status": "PASS",
+   "why": "",
+   "kind": "structural"
+  },
+  "validation_written": {
+   "status": "PASS",
+   "why": "",
+   "kind": "structural"
+  },
+  "scenarios_prove_acs": {
+   "status": "PASS",
+   "why": "",
+   "kind": "structural"
+  },
+  "judge_available": {
+   "status": "FAIL",
+   "why": "no judge and no self-scores: semantic checks did not run (openrouter: no OPENROUTER_API_KEY set (judge provider openrouter))",
+   "kind": "structural"
+  },
+  "drift_decision": {
+   "status": "ESCALATED",
+   "why": "drift points to 'architect_must_decide' — needs a recorded decision from the architect/orchestrator",
+   "kind": "decision"
+  }
+ },
+ "decomposed": {
+  "schema": "decompose-1",
+  "mode": "shadow",
+  "error": "not run: the judge did not answer (openrouter: no OPENROUTER_API_KEY set (judge provider openrouter))"
+ },
+ "story": "SGR-5",
+ "phase": "done",
+ "at": "2026-12-29T05:57:28Z",
+ "judge": "none",
+ "judge_provider": null,
+ "judge_model": null,
+ "judge_note": null,
+ "jev_error": "openrouter: no OPENROUTER_API_KEY set (judge provider openrouter)",
+ "inputs_hash": "651516afa915f9e1",
+ "inputs_hash_base": null,
+ "drift_confidence": 0.0,
+ "cost": null,
+ "gate_version": "0.11.0",
+ "writing": {
+  "score": 1.0,
+  "target": 0.8,
+  "checked": 40,
+  "passed": 40,
+  "status": "ok",
+  "parts": {
+   "validation.md": {
+    "score": 1.0,
+    "checked": 25,
+    "long_paragraphs": 0,
+    "passive": 1,
+    "examples": []
+   },
+   "handoff.md": {
+    "score": 1.0,
+    "checked": 13,
+    "long_paragraphs": 0,
+    "passive": 0,
+    "examples": []
+   },
+   "learnings": {
+    "score": 1.0,
+    "checked": 2,
+    "long_paragraphs": 0,
+    "passive": 0,
+    "examples": []
+   }
+  },
+  "advice": []
+ }
+}

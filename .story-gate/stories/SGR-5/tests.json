@@ -1,0 +1,87 @@
+{
+ "story": "SGR-5",
+ "acceptance_criteria": [
+  {
+   "id": "AC-1",
+   "text": "READY requires the outcome line in a new story.",
+   "positive": [
+    "a stated outcome passes"
+   ],
+   "negative": [
+    "missing or empty line fails"
+   ],
+   "edge": [
+    "commented-out or TODO line fails"
+   ],
+   "regression": [
+    "existing READY tests still pass"
+   ],
+   "not_applicable": {},
+   "test_refs": [
+    "test_new_story_needs_an_outcome_first"
+   ]
+  },
+  {
+   "id": "AC-2",
+   "text": "A story.md on the base branch is exempt.",
+   "positive": [
+    "no check shown for a story on main"
+   ],
+   "negative": [
+    "a story not on main is checked"
+   ],
+   "edge": [
+    "only origin/main counts when it exists"
+   ],
+   "regression": [
+    "existing dependency tests still pass"
+   ],
+   "not_applicable": {},
+   "test_refs": [
+    "test_story_already_on_the_base_branch_is_exempt",
+    "test_new_story_needs_an_outcome_first"
+   ]
+  },
+  {
+   "id": "AC-3",
+   "text": "The outcome and label lines are not criteria.",
+   "positive": [
+    "one criterion read"
+   ],
+   "negative": [
+    "an Outcome line after a criterion is still unread"
+   ],
+   "edge": [
+    "a blank line between lines"
+   ],
+   "regression": [
+    "existing parser tests still pass"
+   ],
+   "not_applicable": {},
+   "test_refs": [
+    "test_outcome_and_label_are_not_criteria"
+   ]
+  },
+  {
+   "id": "AC-4",
+   "text": "Template and docs show the line and the review question.",
+   "positive": [
+    "template holds the heading and Outcome: TODO"
+   ],
+   "negative": [
+    "the TODO template fails READY"
+   ],
+   "edge": [
+    "the three SKILL.md copies stay equal"
+   ],
+   "regression": [
+    "packaging tests still pass"
+   ],
+   "not_applicable": {},
+   "test_refs": [
+    "test_new_story_needs_an_outcome_first"
+   ]
+  }
+ ],
+ "proposed_missing_acs": []
+}
