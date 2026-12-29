@@ -1,0 +1,96 @@
+{
+ "overall": "FAIL",
+ "drift": "architect_must_decide",
+ "checks": {
+  "story_present": {
+   "status": "PASS",
+   "why": "",
+   "kind": "structural"
+  },
+  "story_source": {
+   "status": "PASS",
+   "why": "",
+   "kind": "structural"
+  },
+  "context_present": {
+   "status": "PASS",
+   "why": "",
+   "kind": "structural"
+  },
+  "test_matrix": {
+   "status": "PASS",
+   "why": "",
+   "kind": "structural"
+  },
+  "upstream_handoffs": {
+   "status": "PASS",
+   "why": "",
+   "kind": "structural"
+  },
+  "dependencies": {
+   "status": "PASS",
+   "why": "",
+   "kind": "structural"
+  },
+  "blockers_resolved": {
+   "status": "PASS",
+   "why": "",
+   "kind": "structural"
+  },
+  "risks_handled": {
+   "status": "PASS",
+   "why": "",
+   "kind": "structural"
+  },
+  "outcome_stated": {
+   "status": "PASS",
+   "why": "",
+   "kind": "structural"
+  },
+  "judge_available": {
+   "status": "FAIL",
+   "why": "no judge and no self-scores: semantic checks did not run (openrouter: no OPENROUTER_API_KEY set (judge provider openrouter))",
+   "kind": "structural"
+  },
+  "drift_decision": {
+   "status": "ESCALATED",
+   "why": "drift points to 'architect_must_decide' — needs a recorded decision from the architect/orchestrator",
+   "kind": "decision"
+  }
+ },
+ "decomposed": {
+  "schema": "decompose-1",
+  "mode": "shadow",
+  "error": "not run: the judge did not answer (openrouter: no OPENROUTER_API_KEY set (judge provider openrouter))"
+ },
+ "story": "SGR-5",
+ "phase": "ready",
+ "at": "2026-12-29T05:57:26Z",
+ "judge": "none",
+ "judge_provider": null,
+ "judge_model": null,
+ "judge_note": null,
+ "jev_error": "openrouter: no OPENROUTER_API_KEY set (judge provider openrouter)",
+ "inputs_hash": "b18268b70115ffe4",
+ "inputs_hash_base": "b18268b70115ffe4",
+ "drift_confidence": 0.0,
+ "cost": null,
+ "gate_version": "0.11.0",
+ "writing": {
+  "score": 1.0,
+  "target": 0.8,
+  "checked": 4,
+  "passed": 4,
+  "status": "ok",
+  "parts": {
+   "story.md plain summary": {
+    "score": 1.0,
+    "checked": 4,
+    "long_paragraphs": 0,
+    "passive": 0,
+    "examples": []
+   }
+  },
+  "advice": []
+ }
+}

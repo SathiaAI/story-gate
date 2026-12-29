@@ -291,6 +291,7 @@ Links between stories are explained in [dependencies.md](dependencies.md). READY
 |---|---|---|
 | `story_present`, `story_source` | Structural | The story is copied verbatim and says where it came from |
 | `context_present` | Structural | PRD, TRD, upstream handoffs and prior learnings are filled ("None — searched: …" is allowed) |
+| `outcome_stated` | Structural | The first line under `## Acceptance criteria` is `Outcome: <one or two plain sentences>`. Not shown when `story.md` is already on the base branch |
 | `test_matrix` | Structural | Every AC has positive, negative, edge **and** regression cases, or a reason one doesn't apply |
 | `upstream_handoffs` | Structural | Every `depends_on` story has a handoff |
 | `dependencies` | Structural | Shown only when the story has `depends_on` or a `## Dependencies` section. Every dependency exists, there is no cycle, and each `before-start` dependency is finished on the default branch. A `before-merge` dependency that isn't finished, a waived one, or a legacy story with no `## Dependencies` section is a WARN. An open blocker or a missing dependency can't be waived. See [dependencies.md](dependencies.md) |
@@ -420,6 +421,8 @@ what happens elsewhere:
 | `relaxed` | CI runs it as before, but tests and scenarios are CONCERNS and budgets and guardrail checks *reported*, not *checked*. Use it for suites that need Docker: Docker access would make the account an admin. Choosing it is a weaker rule. |
 
 ### ACCEPTANCE: in CI, on GitHub
+When you review, ask: **is the outcome real, and do the examples prove it?**
+
 | Check | Question |
 |---|---|
 | Human acceptance | A code owner (a person, not a bot, not the PR's author or last pusher) approved the **current** head commit |

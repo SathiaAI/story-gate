@@ -1,0 +1,44 @@
+{
+ "story": "SGR-5",
+ "results": {
+  "outcome line required": {
+   "spec": "2c0c9f99892d6420",
+   "passed": true,
+   "exit_code": 0,
+   "expect_exit": 0,
+   "output_matched": true,
+   "note": "",
+   "seconds": 2.7,
+   "fingerprint": "90b8ee81e5041db8",
+   "source": "local",
+   "at": "2026-12-29T05:57:23Z",
+   "output_tail": "test_new_story_needs_an_outcome_first (tests.test_gate.TestOutcomeLine.test_new_story_needs_an_outcome_first)\nA new story fails until the outcome is the first line under the heading. ... ok\n\n----------------------------------------------------------------------\nRan 1 test in 2.355s\n\nOK\n"
+  },
+  "base branch story exempt": {
+   "spec": "5cd0b2559aa3b39e",
+   "passed": true,
+   "exit_code": 0,
+   "expect_exit": 0,
+   "output_matched": true,
+   "note": "",
+   "seconds": 1.3,
+   "fingerprint": "90b8ee81e5041db8",
+   "source": "local",
+   "at": "2026-12-29T05:57:25Z",
+   "output_tail": "test_story_already_on_the_base_branch_is_exempt (tests.test_gate.TestOutcomeLine.test_story_already_on_the_base_branch_is_exempt)\nA story.md on the base branch is not asked for an outcome. ... ok\n\n----------------------------------------------------------------------\nRan 1 test in 0.931s\n\nOK\n"
+  },
+  "outcome is not a criterion": {
+   "spec": "ace808c15a4dbbf6",
+   "passed": true,
+   "exit_code": 0,
+   "expect_exit": 0,
+   "output_matched": true,
+   "note": "",
+   "seconds": 0.7,
+   "fingerprint": "90b8ee81e5041db8",
+   "source": "local",
+   "at": "2026-12-29T05:57:26Z",
+   "output_tail": "test_outcome_and_label_are_not_criteria (tests.test_gate.TestOutcomeLine.test_outcome_and_label_are_not_criteria)\nThe criteria parser skips the opening lines only, not later ones. ... ok\n\n----------------------------------------------------------------------\nRan 1 test in 0.352s\n\nOK\n"
+  }
+ }
+}

@@ -52,7 +52,8 @@ class Base(unittest.TestCase):
 
     def fill_ready(self, sid="SAT-1", self_score=0.9, drift="none"):
         sd = self.repo / ".story-gate/stories" / sid
-        (sd / "story.md").write_text("---\nid: %s\ntitle: T\nsource: linear:%s\ndepends_on: []\n---\n" % (sid, sid) + "As a user I want X so that Y. " * 20)
+        (sd / "story.md").write_text("---\nid: %s\ntitle: T\nsource: linear:%s\ndepends_on: []\n---\n" % (sid, sid) + "As a user I want X so that Y. " * 20
+                                     + "\n\n## Acceptance criteria\nOutcome: a user gets X.\n")
         (sd / "context.md").write_text("## PRD\nPRD#2 says X\n## TRD\nTRD#3 rules\n## Upstream handoffs\nNone — no upstream dependencies\n## Prior learnings\nNone — searched: x y\n")
         (sd / "tests.json").write_text(json.dumps({"acceptance_criteria": [{"id": "AC-1", "text": "x", "positive": ["p"], "negative": ["n"], "edge": ["e"], "regression": [], "not_applicable": {"regression": "new module"}, "test_refs": ["test_ac1_x"]}]}))
         import importlib.util
@@ -120,6 +121,46 @@ class TestVerdict(Base):
             run(self.repo, "waive", "SAT-1", k, "--by", "Paul", "--reason", "pilot")
         run(self.repo, "score", "SAT-1", "ready")
         self.assertEqual(json.loads((self.repo / ".story-gate/stories/SAT-1/ready.json").read_text())["overall"], "WAIVED")
+
+
+class TestOutcomeLine(Base):
+    """READY asks for a plain outcome line under '## Acceptance criteria' in stories new to the base branch."""
+
+    def check(self, under):
+        """score READY with this text under the heading; the outcome_stated check, or None when it isn't shown."""
+        p = self.repo / ".story-gate/stories/SAT-1/story.md"
+        head = p.read_text().split("## Acceptance criteria")[0]
+        p.write_text(head + ("" if under is None else "## Acceptance criteria\n" + under))
+        run(self.repo, "score", "SAT-1", "ready")
+        v = json.loads((self.repo / ".story-gate/stories/SAT-1/ready.json").read_text())
+        return (v["checks"].get("outcome_stated") or {}).get("status")
+
+    def test_new_story_needs_an_outcome_first(self):
+        """A new story fails until the outcome is the first line under the heading."""
+        run(self.repo, "start", "SAT-1")
+        self.assertIn("## Acceptance criteria\nOutcome: TODO", (self.repo / ".story-gate/stories/SAT-1/story.md").read_text())
+        self.fill_ready()
+        for bad in (None, "", "- [ ] one\nOutcome: late\n", "Outcome:\n", "Outcome: TODO later\n", "<!--\nOutcome: hidden\n-->\n"):
+            self.assertEqual(self.check(bad), "FAIL", bad)
+        self.assertEqual(self.check("\nOutcome: a user gets X.\n\nProven by:\n- [ ] one\n"), "PASS")
+
+    def test_story_already_on_the_base_branch_is_exempt(self):
+        """A story.md on the base branch is not asked for an outcome."""
+        run(self.repo, "start", "SAT-1"); self.fill_ready()
+        g = lambda *a: subprocess.run(["git", *a], cwd=self.repo, capture_output=True, check=True)
+        g("add", ".story-gate/stories/SAT-1/story.md"); g("commit", "-qm", "story"); g("branch", "-f", "main", "HEAD")
+        self.assertIsNone(self.check(None))
+
+    def test_outcome_and_label_are_not_criteria(self):
+        """The criteria parser skips the opening lines only, not later ones."""
+        import importlib.util
+        spec = importlib.util.spec_from_file_location("g", self.repo / ".story-gate/gate.py")
+        g = importlib.util.module_from_spec(spec); spec.loader.exec_module(g)
+        unread = []
+        got = g.spec_scenarios("## Acceptance criteria\nOutcome: a user gets X.\n\nProven by:\n- [ ] one\n", unread)
+        self.assertEqual((len(got), unread), (1, []))
+        g.spec_scenarios("## Acceptance criteria\n- [ ] one\n\nOutcome: after a criterion\n", unread)
+        self.assertEqual(unread, ["Outcome: after a criterion"])
 
 
 class TestDone(Base):
@@ -12603,7 +12644,7 @@ class TestDependencies(Base):
         self.cfg(judge={"jev": False, "allow_self_judge_pass": True})
         sd = self.repo / ".story-gate/stories/SAT-1"
         (sd / "story.md").write_text("---\nid: SAT-1\ntitle: T\nsource: linear:SAT-1\ndepends_on: [%s]\n%s---\n" % (deps, extra_fm)
-                                     + "As a user I want X so that Y. " * 20 + "\n" + section)
+                                     + "As a user I want X so that Y. " * 20 + "\n## Acceptance criteria\nOutcome: a user gets X.\n" + section)
         ctx = (sd / "context.md").read_text()
         up = "".join("### %s\nhandoff\n" % d.strip() for d in deps.split(",") if d.strip())
         (sd / "context.md").write_text(ctx.replace("None — no upstream dependencies\n", up or "None — no upstream dependencies\n"))
