@@ -6,7 +6,8 @@ jobs:
   unit:
     strategy:
       matrix: { os: [ubuntu-latest, windows-latest, macos-latest], python: ["3.9", "3.12"] }
-    runs-on: ${{ matrix.os }}
+    # ubuntu-latest has no Python 3.9; the check keeps its name
+    runs-on: ${{ (matrix.os == 'ubuntu-latest' && matrix.python == '3.9') && 'ubuntu-24.04' || matrix.os }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
